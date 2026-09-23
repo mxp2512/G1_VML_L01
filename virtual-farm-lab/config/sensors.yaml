@@ -1,0 +1,6 @@
+# Sensor configuration placeholder.
+sensors:
+  enabled:
+    - temperature
+    - humidity
+    - soil_moisture

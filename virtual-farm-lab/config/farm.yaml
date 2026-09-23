@@ -1,0 +1,4 @@
+# Base farm configuration placeholder for Virtual Farm Lab.
+farm:
+  name: "virtual-farm-lab"
+  timezone: "UTC"

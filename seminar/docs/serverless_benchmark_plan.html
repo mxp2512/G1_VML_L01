@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Knative Serverless Benchmark — Virtual Farm Lab</title>
+<style>
+:root{
+  --bg:#0b0f19;--surface:#151d2e;--card:#1c263c;--text:#f8fafc;--muted:#94a3b8;
+  --primary:#f86833;--primary-light:#ff8552;--green:#10b981;--orange:#f59e0b;
+  --blue:#38bdf8;--border:#2a3852;--code-bg:#080c14;--radius:10px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7;padding:30px 20px}
+.container{max-width:1050px;margin:0 auto}
+header{text-align:center;margin-bottom:35px}
+.badge{display:inline-block;padding:5px 14px;border:1px solid rgba(56,189,248,.3);border-radius:999px;background:rgba(56,189,248,.1);font-size:12px;font-weight:700;color:var(--blue);letter-spacing:.5px}
+h1{font-size:30px;margin:12px 0 6px;color:#fff}
+p.sub{color:var(--muted);font-size:14px;margin:0}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:24px}
+h2{font-size:19px;margin:0 0 14px;color:var(--blue);border-bottom:1px solid var(--border);padding-bottom:8px}
+h3{font-size:16px;margin:18px 0 8px;color:var(--orange)}
+p, li{color:#cbd5e1;font-size:13.5px}
+ul, ol{margin:8px 0;padding-left:22px}
+li{margin-bottom:6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.highlight-box{background:rgba(248,104,51,.08);border-left:4px solid var(--primary);padding:14px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:16px 0}
+pre{background:var(--code-bg);border:1px solid var(--border);padding:14px;border-radius:8px;overflow-x:auto;font-family:"JetBrains Mono",Consolas,monospace;font-size:12.5px;color:#e2e8f0;line-height:1.6}
+code{font-family:"JetBrains Mono",Consolas,monospace;color:var(--primary-light);background:rgba(255,255,255,.05);padding:2px 5px;border-radius:4px;font-size:12px}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px;border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+th,td{padding:10px 14px;border-bottom:1px solid var(--border);text-align:left}
+th{background:#1a2337;color:var(--text);font-weight:600}
+td{background:var(--surface);color:#cbd5e1}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <span class="badge">SEMINAR EXPERIMENT • KNATIVE VS ALWAYS-ON</span>
+    <h1>Thực Nghiệm Serverless Trên Knative Local</h1>
+    <p class="sub">Đo lường Cold Start, Tài nguyên &amp; Mô hình hóa Chi phí trên Kubernetes (k3d / Minikube)</p>
+  </header>
+
+  <!-- PHẦN 1: TỔNG QUAN Ý TƯỞNG -->
+  <div class="card">
+    <h2>1. Mục Tiêu &amp; Phương Pháp Nghiên Cứu Thực Nghiệm</h2>
+    <p>Thay vì chỉ trình bày lý thuyết slide, nhóm triển khai cụm <strong>Knative Serving</strong> cục bộ trên <strong>k3d/Minikube</strong> để kiểm chứng 3 tính chất cốt lõi của FaaS:</p>
+    <ul>
+      <li><strong>Scale-to-Zero:</strong> Tự động tắt hoàn toàn Pod khi không có request, giảm tài nguyên nhàn rỗi (idle capacity) về 0.</li>
+      <li><strong>Cold Start Latency:</strong> Đo độ trễ thực tế phát sinh khi Pod phải khởi động từ trạng thái 0 lên 1 lúc có request kích hoạt.</li>
+      <li><strong>Trade-off Điểm hòa vốn (Crossover Point):</strong> Chứng minh mệnh đề: <em>"FaaS tiết kiệm vượt trội với các sự kiện ngắn/thưa thớt (short-lived), nhưng cực kỳ tốn kém khi phải gánh các tác vụ chạy liên tục (long-running)"</em>.</li>
+    </ul>
+  </div>
+
+  <!-- PHẦN 2: THIẾT KẾ 2 LOẠI TASK CỤ THỂ -->
+  <div class="card">
+    <h2>2. Định Nghĩa 2 Dummy Task Cụ Thể Trong Virtual Farm Lab</h2>
+    <div class="grid">
+      
+      <!-- TASK A -->
+      <div style="background:var(--card);padding:16px;border-radius:8px;border:1px solid var(--border)">
+        <h3 style="color:var(--green);margin-top:0">Task A: Short-Lived Event Task (Hợp FaaS)</h3>
+        <p><strong>Nghiệp vụ:</strong> Xử lý biến cố tưới nước đột xuất hoặc cảnh báo hạn hán (Event Trigger).</p>
+        <ul>
+          <li><strong>Hành vi:</strong> Nhận payload JSON chứa trạng thái đất hiện tại, chạy công thức tính toán lượng nước tiêu hao $M(t+1) = M(t) + I(t) - E(t)$, trả kết quả trong <strong>150ms – 300ms</strong> rồi kết thúc.</li>
+          <li><strong>Tần suất:</strong> Ngắt quãng, không liên tục (Burst traffic).</li>
+          <li><strong>Mục tiêu đo:</strong> Thời gian Cold Start lần đầu và mức tiêu thụ tài nguyên tức thời.</li>
+        </ul>
+      </div>
+
+      <!-- TASK B -->
+      <div style="background:var(--card);padding:16px;border-radius:8px;border:1px solid var(--border)">
+        <h3 style="color:var(--primary);margin-top:0">Task B: Long-Running Simulation Task (Hợp IaaS)</h3>
+        <p><strong>Nghiệp vụ:</strong> Tiến trình chạy vòng lặp mô phỏng vật lý liên tục (Continuous Background Simulation).</p>
+        <ul>
+          <li><strong>Hành vi:</strong> Mở kết nối socket/stream, liên tục chạy vòng lặp cập nhật các thông số môi trường (nhiệt độ ngày/đêm, quang phổ, độ ẩm) theo chu kỳ thời gian và chiếm dụng tài nguyên CPU/RAM cố định <strong>24/7</strong>.</li>
+          <li><strong>Tần suất:</strong> Chạy vô hạn (Persistent Process).</li>
+          <li><strong>Mục tiêu đo:</strong> Chi phí tích lũy theo thời gian khi bị "bắt ép" chạy trên FaaS so với Pod thường.</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PHẦN 3: CODE MẪU PYTHON -->
+  <div class="card">
+    <h2>3. Code Mẫu Triển Khai Bằng Python (FastAPI)</h2>
+    <p>Cả 2 task được đóng gói thành REST Service tiêu chuẩn để dễ dàng deploy lên Knative Service (<code>ksvc</code>) hoặc Pod Deployment thông thường:</p>
+
+    <h3>A. Source code Task A (Short-lived Function: <code>event_worker.py</code>)</h3>
+<pre><code>from fastapi import FastAPI
+import time
+import math
+
+app = FastAPI()
+
+@app.post("/irrigate-event")
+def handle_irrigation(data: dict):
+    start_time = time.time()
+    
+    # Giả lập tính toán mô hình cân bằng đất M(t+1)
+    current_moisture = data.get("soil_moisture", 30.0)
+    water_added = data.get("water_liters", 5.0)
+    
+    # Tính toán vật lý vi mô tốn một ít CPU (~150ms)
+    temp_result = sum([math.sqrt(i) for i in range(250000)])
+    new_moisture = min(100.0, current_moisture + (water_added * 1.8) - 0.5)
+    
+    duration = time.time() - start_time
+    return {
+        "status": "success",
+        "new_soil_moisture": round(new_moisture, 2),
+        "execution_time_seconds": round(duration, 4)
+    }</code></pre>
+
+    <h3>B. Source code Task B (Long-running Process: <code>continuous_sim.py</code>)</h3>
+<pre><code>from fastapi import FastAPI
+import time
+import threading
+
+app = FastAPI()
+state = {"tick": 0, "active": True}
+
+def continuous_physics_loop():
+    while state["active"]:
+        # Chạy vòng lặp tính toán trạng thái chu kỳ ngày đêm liên tục
+        state["tick"] += 1
+        time.sleep(1) # Cứ mỗi giây chạy một bước mô phỏng (giữ Pod luôn bận rộn)
+
+# Bật luồng chạy nền ngay khi tiến trình khởi động
+threading.Thread(target=continuous_physics_loop, daemon=True).start()
+
+@app.get("/status")
+def get_status():
+    return {
+        "mode": "Continuous Long-Running",
+        "elapsed_ticks": state["tick"],
+        "message": "Process is actively keeping resources allocated"
+    }</code></pre>
+  </div>
+
+  <!-- PHẦN 4: MÔ HÌNH HÓA CHI PHÍ ĐỐI CHỨNG -->
+  <div class="card">
+    <h2>4. Mô Hình Toán Học Tính Chi Phí Quy Đổi (Cloud Pricing Model)</h2>
+    <p>Dù chạy thực nghiệm trên máy local, nhóm áp dụng công thức định giá chuẩn (lấy theo biểu phí AWS Lambda / GCP Cloud Functions trong bài giảng) để quy đổi số đo thực tế thành biểu đồ chi phí:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Mô hình</th>
+          <th>Công thức tính chi phí quy đổi</th>
+          <th>Đặc điểm kinh tế</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Serverless (FaaS / Knative)</strong></td>
+          <td>
+            <code>Cost = (N_requests × $0.0000002) + (Total_Run_Secs × RAM_GB × $0.00001667)</code>
+          </td>
+          <td>Khi số request = 0, chi phí = 0. Chỉ trả tiền trên mili-giây thực thi.</td>
+        </tr>
+        <tr>
+          <td><strong>Traditional (Always-on Pod)</strong></td>
+          <td>
+            <code>Cost = Total_Hours_Allocated × $0.0416 (giá máy ảo ~1 CPU, 2GB RAM / giờ)</code>
+          </td>
+          <td>Chi phí là đường thẳng dốc đều theo thời gian, dù tải rảnh 0% vẫn phải trả tiền.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="highlight-box">
+      <strong>🎯 Điểm mấu chốt khi chiếu biểu đồ cho thầy xem:</strong>
+      <ol>
+        <li><strong>Với Task A (Short-lived):</strong> Tần suất gọi 10 phút một lần $\rightarrow$ Đường chi phí FaaS nằm bẹp sát số 0 (rẻ hơn Pod thường gấp hàng chục lần).</li>
+        <li><strong>Với Task B (Long-running):</strong> Ép chạy liên tục 24/7 $\rightarrow$ Đường chi phí FaaS dốc đứng vượt qua Pod thường, xuất hiện <strong>Crossover Point</strong> (Điểm chứng minh FaaS trở nên cực kỳ đắt đỏ nếu thiết kế sai mục đích).</li>
+      </ol>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,40 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: task-b-knative
+  namespace: default
+  labels:
+    app: task-b
+    role: long-running-simulation-on-faas
+    seminar: serverless-benchmark
+spec:
+  template:
+    metadata:
+      annotations:
+        # Cố gắng áp dụng Serverless cho tác vụ chạy nền liên tục:
+        # Khi không có HTTP request, Knative coi Pod là "nhàn rỗi" và tắt pod về 0 sau retention period!
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "2"
+        autoscaling.knative.dev/scale-to-zero-pod-retention-period: "30s"
+        autoscaling.knative.dev/window: "30s"
+        # Timeout tối đa cho 1 request dài (mặc định Knative là 300s)
+        features.knative.dev/queueproxy-mount-podinfo: "true"
+    spec:
+      timeoutSeconds: 300
+      containers:
+        - image: task-b:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: "150m"
+              memory: "192Mi"
+            limits:
+              cpu: "600m"
+              memory: "384Mi"
+          readinessProbe:
+            httpGet:
+              path: /health
+            initialDelaySeconds: 1
+            periodSeconds: 2

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Virtual Farm Lab — Kế hoạch Seminar & Demo Kiến thức mới</title>
+<style>
+:root{
+  --bg:#0f172a;--surface:#1e293b;--text:#f8fafc;--muted:#94a3b8;
+  --primary:#f86833;--primary-dark:#db6b58;--green:#34d399;--orange:#fbbf24;
+  --blue:#38bdf8;--border:#334155;--radius:12px;--shadow:0 10px 30px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7;padding:30px 20px}
+.container{max-width:960px;margin:0 auto}
+header{text-align:center;margin-bottom:40px}
+.badge{display:inline-block;padding:6px 14px;border:1px solid rgba(56,189,248,.3);border-radius:999px;background:rgba(56,189,248,.1);font-size:13px;font-weight:600;color:var(--blue);margin-bottom:12px}
+h1{font-size:32px;margin:10px 0 8px;color:#fff}
+p.sub{color:var(--muted);font-size:15px;margin:0}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;box-shadow:var(--shadow);margin-bottom:28px}
+h2{font-size:20px;margin:0 0 16px;color:var(--blue);border-bottom:2px solid var(--border);padding-bottom:10px}
+h3{font-size:17px;margin:20px 0 8px;color:var(--orange)}
+p, li{color:var(--muted);font-size:14px}
+ul, ol{margin:10px 0;padding-left:20px}
+li{margin-bottom:8px}
+.highlight-box{background:rgba(248,104,51,.08);border-left:4px solid var(--primary);padding:16px;border-radius:0 var(--radius) var(--radius) 0;margin:16px 0;color:var(--text)}
+.demo-step{display:flex;gap:15px;background:rgba(255,255,255,.02);border:1px solid var(--border);padding:16px;border-radius:10px;margin-bottom:12px;align-items:flex-start}
+.step-num{background:var(--primary);color:#fff;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:8px;font-weight:bold;font-size:14px;flex-shrink:0}
+.step-content h4{margin:0 0 4px;color:#fff;font-size:15px}
+.step-content p{margin:0;font-size:13.5px}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <span class="badge">SEMINAR PLAN • CLOUD COMPUTING • GROUP 4</span>
+    <h1>Chiến Lược Thuyết Trình &amp; Demo Kiến Thức Mới</h1>
+    <p class="sub">Chủ đề: Ứng dụng Cloud Computing trong Mô phỏng Hệ thống Cảm biến IoT Nông nghiệp (Virtual Farm Lab)</p>
+  </header>
+
+  <!-- PHẦN 1: ĐỊNH HƯỚNG KIẾN THỨC MỚI -->
+  <div class="card">
+    <h2>1. Giảng Kiến Thức Mới (Chưa học trên lớp)</h2>
+    <p>Để đáp ứng yêu cầu của thầy (giảng kiến thức mới chưa học), nhóm sẽ tập trung mổ xẻ <strong>3 mảnh ghép công nghệ cốt lõi</strong> chưa có trong danh sách đã học, nhưng hiện diện trực tiếp trong đồ án:</p>
+    
+    <h3>A. Data Streaming &amp; Message Broker (Dựa trên Ch10)</h3>
+    <ul>
+      <li><strong>Mô hình Producer – Broker – Consumer:</strong> Giải thích cách dữ liệu cảm biến (nhiệt độ, độ ẩm đất) được sinh ra liên tục từ trạm nông nghiệp (Producer) đẩy qua hệ thống trung chuyển (Broker/MQTT) tới các tác nhân xử lý (Consumer).</li>
+      <li><strong>Xử lý nghẽn cổ chai (Backpressure):</strong> Giải thích hiện tượng tràn dữ liệu khi cảm biến gửi quá nhanh nhưng hệ thống xử lý không kịp, và cách các kiến trúc streaming hiện đại giải quyết tình trạng này để dữ liệu không bị "rơi vãi xuống sàn" (Data on the floor).</li>
+      <li><strong>Ngữ nghĩa truyền tin (Delivery Semantics):</strong> Phân biệt <em>At-least-once</em> và <em>Exactly-once</em> trong việc đảm bảo không bị mất gói tin cảm biến quan trọng.</li>
+    </ul>
+
+    <h3>B. Serverless Computing &amp; FaaS (Dựa trên Ch7)</h3>
+    <ul>
+      <li><strong>Khái niệm Function as a Service (FaaS):</strong> Tư duy lập trình hướng sự kiện (Event-driven). Lập trình viên không cần quan tâm đến máy ảo hay cấu hình server, chỉ viết các hàm (functions) thực thi khi có sự kiện kích hoạt.</li>
+      <li><strong>Cơ chế "Scale-to-zero":</strong> Điểm ưu việt khi không có cảm biến gửi dữ liệu lên, hệ thống tự động co về 0 để tiết kiệm chi phí tối đa, khác hoàn toàn với IaaS/PaaS truyền thống.</li>
+      <li><strong>Cold Start:</strong> Phân tích độ trễ khởi động lạnh của các hàm Serverless khi có request đầu tiên gọi vào.</li>
+    </ul>
+
+    <h3>C. Orchestration &amp; Infrastructure as Code - IaC (Dựa trên Ch3)</h3>
+    <ul>
+      <li><strong>Declarative vs. Imperative:</strong> So sánh cách viết mã khai báo trạng thái mong muốn (Declarative - như Terraform) thay vì viết kịch bản thủ tục từng bước (Imperative).</li>
+      <li><strong>Tự động hóa hạ tầng Cloud:</strong> Sử dụng Terraform để quản lý vòng đời tài nguyên Cloud dưới dạng mã nguồn (Gitops), giúp dựng cụm hệ thống chỉ với một câu lệnh.</li>
+    </ul>
+  </div>
+
+  <!-- PHẦN 2: KỊCH BẢN DEMO THỰC TẾ -->
+  <div class="card">
+    <h2>2. Kịch Bản Demo Sản Phẩm (Gắn kết Virtual Farm Lab)</h2>
+    <p>Phần demo trực quan minh chứng sự kết hợp mượt mà giữa lý thuyết kiến thức mới và mã nguồn thực tế của nhóm qua 4 bước:</p>
+
+    <div class="demo-step">
+      <div class="step-num">01</div>
+      <div class="step-content">
+        <h4>Bước 1: Khởi tạo hạ tầng tự động bằng IaC (Terraform)</h4>
+        <p>Mở Terminal, chạy lệnh <code>terraform apply</code> để trình diễn việc tự động dựng toàn bộ mạng lưới, cụm tính toán và dịch vụ trên Google Cloud mà không cần thao tác bấm chuột thủ công trên giao diện Web.</p>
+      </div>
+    </div>
+
+    <div class="demo-step">
+      <div class="step-num">02</div>
+      <div class="step-content">
+        <h4>Bước 2: Mô phỏng dòng dữ liệu cảm biến thời gian thực (Data Streaming)</h4>
+        <p>Khởi chạy <em>Virtual Farm Lab Simulator</em> viết bằng Python. Cho thấy các thông số môi trường (nhiệt độ, lượng mưa, độ ẩm đất M(t+1)) liên tục sinh dữ liệu có trật tự thời gian (Time-series) và đẩy vào luồng truyền tải sự kiện.</p>
+      </div>
+    </div>
+
+    <div class="demo-step">
+      <div class="step-num">03</div>
+      <div class="step-content">
+        <h4>Bước 3: Xử lý sự kiện bằng Serverless Computing</h4>
+        <p>Minh họa hàm Serverless (Cloud Functions) tự động kích hoạt (Triggered) ngay lập tức khi phát hiện một bản tin cảm biến báo động (ví dụ: kích hoạt kịch bản hạn hán - Drought, độ ẩm đất tụt dưới ngưỡng cho phép), tiến hành ghi nhận log và phân tích mà không cần duy trì máy chủ chạy tốn kém 24/7.</p>
+      </div>
+    </div>
+
+    <div class="demo-step">
+      <div class="step-num">04</div>
+      <div class="step-content">
+        <h4>Bước 4: Quan sát trực quan trên Dashboard</h4>
+        <p>Mở giao diện Streamlit Dashboard, cho thầy thấy biểu đồ trực quan biến đổi theo thời gian thực và thực hiện tương tác điều khiển (bật lệnh tưới nước, bón phân) để khép kín vòng lặp phản hồi (Control loop).</p>
+      </div>
+    </div>
+
+    <div class="highlight-box">
+      <strong>💡 Bí quyết ghi điểm với giảng viên:</strong> Bài thuyết trình đi từ nền tảng lý thuyết hàn lâm (Data Streaming, Serverless, IaC) dẫn dắt thẳng vào hệ thống thực chiến do chính nhóm tự code và triển khai (Virtual Farm Lab), chứng tỏ nhóm hiểu sâu cả về lý thuyết hệ thống lẫn kỹ thuật vận hành Cloud hiện đại.
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

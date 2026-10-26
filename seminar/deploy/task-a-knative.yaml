@@ -1,0 +1,45 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: task-a-knative
+  namespace: default
+  labels:
+    app: task-a
+    role: short-lived-event
+    seminar: serverless-benchmark
+spec:
+  template:
+    metadata:
+      annotations:
+        # Cấu hình cốt lõi của Serverless: Tự động co về 0 khi không có request
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "5"
+        
+        # Thời gian chờ sau khi hết request trước khi tắt hẳn Pod (mặc định 60s, đặt 30s để test nhanh)
+        autoscaling.knative.dev/scale-to-zero-pod-retention-period: "30s"
+        autoscaling.knative.dev/window: "30s"
+        
+        # Mục tiêu đồng thời (Concurrency target): Mỗi pod xử lý tối đa 5 requests cùng lúc, quá tải sẽ scale thêm pod
+        autoscaling.knative.dev/target: "5"
+    spec:
+      containerConcurrency: 10
+      containers:
+        - image: task-a:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: WORKLOAD_TYPE
+              value: "short-lived-event"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+          readinessProbe:
+            httpGet:
+              path: /health
+            initialDelaySeconds: 1
+            periodSeconds: 2

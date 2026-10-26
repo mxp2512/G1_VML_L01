@@ -52,27 +52,3 @@ seminar/
     └── serverless_benchmark_plan.html
 ```
 
----
-
-## 🚀 Hướng dẫn nhanh cho các thành viên
-
-### 1. Dành cho Phúc (DevOps):
-```bash
-cd seminar/deploy
-./setup_knative_k3d.sh       # Dựng cụm k3d + Knative Serving
-./build_images.sh            # Build container
-./deploy_all.sh              # Triển khai manifests
-./test_scale_to_zero.sh      # Kiểm chứng Scale-to-zero & Cold-start
-./start_port_forward.sh      # Mở cổng bàn giao cho Huy
-```
-
-### 2. Dành cho Huy (Benchmark & Phân tích):
-Xem chi tiết tại [HANDOVER_FOR_HUY.md](deploy/HANDOVER_FOR_HUY.md).
-```bash
-# Đo đạc tải và xuất biểu đồ
-cd seminar/core_benchmark
-python3 run_all.py --charts
-```
-
-### 3. Dành cho Nhân (Slide thuyết trình):
-Lấy toàn bộ biểu đồ đã sinh trong `seminar/core_benchmark/charts/` để đưa vào slide thuyết trình seminar.

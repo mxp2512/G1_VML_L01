@@ -1,6 +1,6 @@
 # BÀN GIAO HẠ TẦNG CHO HUY: BENCHMARK TRÊN KNATIVE & K8S
 
-Tài liệu này do **Phúc (DevOps/K8s)** chuẩn bị để bàn giao cho **Huy (Benchmark & Phân tích số liệu)**.
+Tài liệu này do **(DevOps/K8s)** chuẩn bị để bàn giao cho **(Benchmark & Phân tích số liệu)**.
 
 ---
 

@@ -1,4 +1,232 @@
-# Base farm configuration placeholder for Virtual Farm Lab.
 farm:
-  name: "virtual-farm-lab"
-  timezone: "UTC"
+  farm_id: "vfl-agro-01"
+  name: "Virtual Farm Lab — Smart Precision Agro-Station"
+  location: "Lam Dong Highland & Mekong Delta Testbed"
+  latitude_deg: 11.9404
+  altitude_m: 450.0
+  timezone: "Asia/Ho_Chi_Minh"
+  random_seed: 42
+  default_scenario: "normal"
+  default_map_csv: "config/maps/default_farm_map.csv"
+
+sampling_policy:
+  mode: "adaptive_diurnal"
+  base_tick_minutes: 10
+  morning_start_hour: 6
+  evening_start_hour: 18
+  night_start_hour: 22
+  morning_day_interval_minutes: 10
+  evening_interval_minutes: 30
+  night_interval_minutes: 60
+  event_driven_override: true
+  rapid_change_moisture_delta_pct: 4.0
+  rapid_change_temp_delta_c: 2.5
+
+resources:
+  reservoir_capacity_liters: 50000.0
+  initial_reservoir_liters: 42000.0
+  rainwater_harvest_area_m2: 400.0
+  pump_max_flow_lpm: 120.0
+  pump_power_kw: 1.5
+  fan_power_kw: 0.45
+  heater_power_kw: 2.2
+  grow_light_power_kw: 0.8
+  electricity_price_usd_per_kwh: 0.085
+  water_price_usd_per_m3: 0.35
+
+soil_types:
+  loam:
+    saturation_pct: 48.0
+    field_capacity_pct: 32.0
+    wilting_point_pct: 12.0
+    infiltration_rate_mm_hr: 25.0
+    drainage_coeff: 0.035
+    leaching_factor: 0.015
+    thermal_inertia: 0.85
+  sandy_loam:
+    saturation_pct: 42.0
+    field_capacity_pct: 22.0
+    wilting_point_pct: 8.0
+    infiltration_rate_mm_hr: 50.0
+    drainage_coeff: 0.065
+    leaching_factor: 0.032
+    thermal_inertia: 0.72
+  clay_loam:
+    saturation_pct: 54.0
+    field_capacity_pct: 38.0
+    wilting_point_pct: 18.0
+    infiltration_rate_mm_hr: 10.0
+    drainage_coeff: 0.018
+    leaching_factor: 0.008
+    thermal_inertia: 0.92
+  silt_loam:
+    saturation_pct: 50.0
+    field_capacity_pct: 34.0
+    wilting_point_pct: 14.0
+    infiltration_rate_mm_hr: 18.0
+    drainage_coeff: 0.028
+    leaching_factor: 0.012
+    thermal_inertia: 0.88
+  peat:
+    saturation_pct: 68.0
+    field_capacity_pct: 52.0
+    wilting_point_pct: 22.0
+    infiltration_rate_mm_hr: 35.0
+    drainage_coeff: 0.025
+    leaching_factor: 0.010
+    thermal_inertia: 0.94
+
+crops:
+  Tomato:
+    kc_initial: 0.60
+    kc_mid: 1.15
+    kc_late: 0.80
+    optimal_temp_min_c: 18.0
+    optimal_temp_max_c: 29.0
+    base_gdd_temp_c: 10.0
+    optimal_moisture_min_pct: 24.0
+    optimal_moisture_max_pct: 36.0
+    optimal_ph_min: 6.0
+    optimal_ph_max: 6.8
+    optimal_vpd_min_kpa: 0.65
+    optimal_vpd_max_kpa: 1.35
+    max_ec_tolerance_ds_m: 2.5
+    uptake_n_mg_hr: 0.14
+    uptake_p_mg_hr: 0.05
+    uptake_k_mg_hr: 0.18
+  Lettuce:
+    kc_initial: 0.70
+    kc_mid: 1.00
+    kc_late: 0.95
+    optimal_temp_min_c: 14.0
+    optimal_temp_max_c: 24.0
+    base_gdd_temp_c: 5.0
+    optimal_moisture_min_pct: 28.0
+    optimal_moisture_max_pct: 40.0
+    optimal_ph_min: 6.0
+    optimal_ph_max: 7.0
+    optimal_vpd_min_kpa: 0.50
+    optimal_vpd_max_kpa: 1.10
+    max_ec_tolerance_ds_m: 1.8
+    uptake_n_mg_hr: 0.16
+    uptake_p_mg_hr: 0.04
+    uptake_k_mg_hr: 0.12
+  Strawberry:
+    kc_initial: 0.40
+    kc_mid: 0.85
+    kc_late: 0.75
+    optimal_temp_min_c: 15.0
+    optimal_temp_max_c: 26.0
+    base_gdd_temp_c: 7.0
+    optimal_moisture_min_pct: 26.0
+    optimal_moisture_max_pct: 38.0
+    optimal_ph_min: 5.5
+    optimal_ph_max: 6.5
+    optimal_vpd_min_kpa: 0.55
+    optimal_vpd_max_kpa: 1.20
+    max_ec_tolerance_ds_m: 1.5
+    uptake_n_mg_hr: 0.11
+    uptake_p_mg_hr: 0.06
+    uptake_k_mg_hr: 0.15
+  Coffee:
+    kc_initial: 0.90
+    kc_mid: 1.05
+    kc_late: 0.95
+    optimal_temp_min_c: 18.0
+    optimal_temp_max_c: 28.0
+    base_gdd_temp_c: 12.0
+    optimal_moisture_min_pct: 22.0
+    optimal_moisture_max_pct: 35.0
+    optimal_ph_min: 5.2
+    optimal_ph_max: 6.3
+    optimal_vpd_min_kpa: 0.60
+    optimal_vpd_max_kpa: 1.40
+    max_ec_tolerance_ds_m: 2.2
+    uptake_n_mg_hr: 0.13
+    uptake_p_mg_hr: 0.04
+    uptake_k_mg_hr: 0.14
+  BellPepper:
+    kc_initial: 0.60
+    kc_mid: 1.05
+    kc_late: 0.90
+    optimal_temp_min_c: 20.0
+    optimal_temp_max_c: 30.0
+    base_gdd_temp_c: 10.0
+    optimal_moisture_min_pct: 25.0
+    optimal_moisture_max_pct: 36.0
+    optimal_ph_min: 6.0
+    optimal_ph_max: 6.8
+    optimal_vpd_min_kpa: 0.70
+    optimal_vpd_max_kpa: 1.35
+    max_ec_tolerance_ds_m: 2.5
+    uptake_n_mg_hr: 0.13
+    uptake_p_mg_hr: 0.05
+    uptake_k_mg_hr: 0.16
+  Cucumber:
+    kc_initial: 0.60
+    kc_mid: 1.00
+    kc_late: 0.75
+    optimal_temp_min_c: 20.0
+    optimal_temp_max_c: 31.0
+    base_gdd_temp_c: 10.0
+    optimal_moisture_min_pct: 28.0
+    optimal_moisture_max_pct: 42.0
+    optimal_ph_min: 5.8
+    optimal_ph_max: 6.7
+    optimal_vpd_min_kpa: 0.60
+    optimal_vpd_max_kpa: 1.30
+    max_ec_tolerance_ds_m: 2.5
+    uptake_n_mg_hr: 0.15
+    uptake_p_mg_hr: 0.06
+    uptake_k_mg_hr: 0.17
+  RicePaddy:
+    kc_initial: 1.05
+    kc_mid: 1.20
+    kc_late: 0.90
+    optimal_temp_min_c: 22.0
+    optimal_temp_max_c: 34.0
+    base_gdd_temp_c: 10.0
+    optimal_moisture_min_pct: 38.0
+    optimal_moisture_max_pct: 54.0
+    optimal_ph_min: 5.5
+    optimal_ph_max: 7.0
+    optimal_vpd_min_kpa: 0.50
+    optimal_vpd_max_kpa: 1.50
+    max_ec_tolerance_ds_m: 3.0
+    uptake_n_mg_hr: 0.18
+    uptake_p_mg_hr: 0.06
+    uptake_k_mg_hr: 0.15
+  Melon:
+    kc_initial: 0.50
+    kc_mid: 1.05
+    kc_late: 0.75
+    optimal_temp_min_c: 21.0
+    optimal_temp_max_c: 32.0
+    base_gdd_temp_c: 11.0
+    optimal_moisture_min_pct: 22.0
+    optimal_moisture_max_pct: 34.0
+    optimal_ph_min: 6.0
+    optimal_ph_max: 6.8
+    optimal_vpd_min_kpa: 0.75
+    optimal_vpd_max_kpa: 1.45
+    max_ec_tolerance_ds_m: 2.4
+    uptake_n_mg_hr: 0.12
+    uptake_p_mg_hr: 0.05
+    uptake_k_mg_hr: 0.19
+  Herbs:
+    kc_initial: 0.65
+    kc_mid: 0.95
+    kc_late: 0.85
+    optimal_temp_min_c: 16.0
+    optimal_temp_max_c: 27.0
+    base_gdd_temp_c: 8.0
+    optimal_moisture_min_pct: 24.0
+    optimal_moisture_max_pct: 36.0
+    optimal_ph_min: 5.8
+    optimal_ph_max: 6.8
+    optimal_vpd_min_kpa: 0.55
+    optimal_vpd_max_kpa: 1.25
+    max_ec_tolerance_ds_m: 2.0
+    uptake_n_mg_hr: 0.10
+    uptake_p_mg_hr: 0.03
+    uptake_k_mg_hr: 0.10

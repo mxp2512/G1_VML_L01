@@ -1,0 +1,9 @@
+zone_id,zone_name,row,col,crop_type,soil_type,area_m2,elevation_m,slope_deg,initial_moisture_pct,initial_ph,initial_ec_ds_m,initial_n_mg_kg,initial_p_mg_kg,initial_k_mg_kg,shade_pct,rain_cover_pct,mulch_active,windbreak_active,irrigation_method
+GH-01,Bay A1 Beefsteak Tomato,0,0,Tomato,peat,80.0,10.0,0.5,36.0,6.3,1.6,110.0,58.0,95.0,40.0,100.0,1,1,drip
+GH-02,Bay A2 Albion Strawberry,0,1,Strawberry,peat,80.0,10.0,0.5,38.0,5.9,1.2,92.0,55.0,88.0,50.0,100.0,1,1,drip
+GH-03,Bay A3 Butterhead Lettuce,0,2,Lettuce,silt_loam,80.0,10.0,0.5,37.0,6.4,1.1,102.0,48.0,70.0,55.0,100.0,0,1,mist
+GH-04,Bay A4 Sweet Bell Pepper,0,3,BellPepper,loam,80.0,10.0,0.5,33.0,6.3,1.5,98.0,52.0,84.0,35.0,100.0,1,1,drip
+GH-05,Bay B1 Japanese Melon,1,0,Melon,sandy_loam,80.0,9.8,0.5,29.5,6.4,1.5,94.0,50.0,92.0,30.0,100.0,1,1,drip
+GH-06,Bay B2 Mini Cucumber,1,1,Cucumber,loam,80.0,9.8,0.5,35.5,6.2,1.4,100.0,54.0,86.0,35.0,100.0,1,1,drip
+GH-07,Bay B3 Sweet Basil Herbs,1,2,Herbs,loam,80.0,9.8,0.5,32.0,6.3,1.1,85.0,42.0,68.0,40.0,100.0,0,1,mist
+GH-08,Bay B4 Nursery Coffee,1,3,Coffee,loam,80.0,9.8,0.5,31.0,5.8,1.1,90.0,44.0,72.0,45.0,100.0,1,1,drip

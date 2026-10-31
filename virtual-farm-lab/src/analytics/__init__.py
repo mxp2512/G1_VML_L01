@@ -1,5 +1,13 @@
-"""Analytics package placeholder for statistics and future ML features."""
+from .statistics import (
+    average,
+    compute_series_stats,
+    compute_adaptive_sampling_economics,
+    evaluate_agronomic_alerts,
+)
 
-from .statistics import average
-
-__all__ = ["average"]
+__all__ = [
+    "average",
+    "compute_series_stats",
+    "compute_adaptive_sampling_economics",
+    "evaluate_agronomic_alerts",
+]

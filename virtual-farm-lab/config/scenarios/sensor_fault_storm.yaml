@@ -1,0 +1,21 @@
+scenario:
+  id: "sensor_fault_storm"
+  name: "IoT Sensor Degradation & Network Jitter"
+  description: "Simulates harsh electromagnetic interference, Gaussian sensor noise surge, intermittent packet loss, and stuck-at faults."
+  base_temp_c: 27.5
+  temp_amplitude_c: 6.5
+  base_humidity_pct: 64.0
+  humidity_amplitude_pct: 16.0
+  max_solar_par_umol: 1400.0
+  cloud_cover_mean: 0.25
+  cloud_cover_volatility: 0.12
+  wind_speed_mean_ms: 2.2
+  wind_speed_std_ms: 0.7
+  rain_probability_per_hour: 0.12
+  rain_intensity_min_mm_hr: 2.0
+  rain_intensity_max_mm_hr: 12.0
+  rain_ph: 5.8
+  ambient_co2_ppm: 416.0
+  fault_noise_multiplier: 3.8
+  fault_missing_prob: 0.12
+  fault_stuck_prob: 0.08

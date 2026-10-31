@@ -1,0 +1,59 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: vfl-mosquitto
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./deploy/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    restart: unless-stopped
+
+  vfl-simulator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vfl-simulator
+    command: ["python", "-m", "main", "--scenario", "normal", "--steps", "1440"]
+    environment:
+      - PYTHONPATH=/app/src
+      - MQTT_BROKER_HOST=mosquitto
+      - MQTT_BROKER_PORT=1883
+    depends_on:
+      - mosquitto
+    volumes:
+      - ./data:/app/data
+
+  vfl-faas-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vfl-faas-api
+    command: ["uvicorn", "api.server:app", "--host", "0.0.0.0", "--port", "8080"]
+    environment:
+      - PYTHONPATH=/app/src
+      - MQTT_BROKER_HOST=mosquitto
+      - MQTT_BROKER_PORT=1883
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mosquitto
+
+  vfl-dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vfl-dashboard
+    command: ["streamlit", "run", "dashboard/app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+    environment:
+      - PYTHONPATH=/app/src
+      - MQTT_BROKER_HOST=mosquitto
+      - MQTT_BROKER_PORT=1883
+    ports:
+      - "8501:8501"
+    depends_on:
+      - mosquitto
+      - vfl-faas-api
+    volumes:
+      - ./data:/app/data
+      - ./config:/app/config

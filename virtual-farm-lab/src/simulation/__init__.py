@@ -2,7 +2,7 @@ from .environment import Environment, EnvironmentSimulator, compute_vpd_and_dew_
 from .farm import Farm, ZoneState, ZoneActuators, SamplingPolicy
 from .nutrient import Nutrient, step_nutrient_chemistry, FERTILIZER_PRESETS
 from .scenario import Scenario, load_scenario, list_scenarios, PRESET_SCENARIOS
-from .soil import Soil, SoilHydraulicProps, get_soil_props, step_soil_water_balance, IRRIGATION_EFFICIENCY
+from .soil import Soil, SoilHydraulicProps, SOIL_HYDRAULIC_TABLE, get_soil_props, step_soil_water_balance, IRRIGATION_EFFICIENCY
 from .water import Water
 from .crop import CropState, CropProfile, get_crop_profile, step_crop_physiology, CROP_PROFILES
 from .map_loader import (
@@ -34,6 +34,7 @@ __all__ = [
     "PRESET_SCENARIOS",
     "Soil",
     "SoilHydraulicProps",
+    "SOIL_HYDRAULIC_TABLE",
     "get_soil_props",
     "step_soil_water_balance",
     "IRRIGATION_EFFICIENCY",

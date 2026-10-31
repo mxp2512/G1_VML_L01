@@ -166,3 +166,12 @@ def test_faas_economics_and_endpoint() -> None:
     res = faas_stateless_ingest(FaaSTelemetryEvent(zone_id="Z-01", soil_moisture_pct=18.0))
     assert res["recommended_actuator_action"] == "TRIGGER_DRIP_IRRIGATION"
     assert average([10.0, 20.0, 30.0]) == 20.0
+
+
+def test_dashboard_renders_cleanly() -> None:
+    from streamlit.testing.v1 import AppTest
+    app_path = str(ROOT_DIR / "dashboard" / "app.py")
+    at = AppTest.from_file(app_path, default_timeout=30)
+    at.run()
+    assert not at.exception
+    assert len(at.button) >= 20

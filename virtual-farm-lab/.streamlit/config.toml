@@ -1,0 +1,14 @@
+[theme]
+base = "dark"
+primaryColor = "rgb(59, 130, 246)"
+backgroundColor = "rgb(13, 14, 17)"
+secondaryBackgroundColor = "rgb(21, 23, 28)"
+textColor = "rgb(244, 245, 247)"
+font = "sans serif"
+
+[client]
+toolbarMode = "auto"
+showErrorDetails = true
+
+[ui]
+hideTopBar = false

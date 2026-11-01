@@ -172,6 +172,18 @@ def test_dashboard_renders_cleanly() -> None:
     from streamlit.testing.v1 import AppTest
     app_path = str(ROOT_DIR / "dashboard" / "app.py")
     at = AppTest.from_file(app_path, default_timeout=30)
-    at.run()
+    at.run(timeout=30)
     assert not at.exception
-    assert len(at.button) >= 20
+    assert at.session_state["lang"] == "en"
+    assert len(at.button) >= 8
+
+    for page_key in ["overview", "controls", "charts", "sensors", "map_gen"]:
+        at.radio[0].set_value(page_key).run(timeout=30)
+        assert not at.exception
+
+    for btn in at.button:
+        if "Tiếng Việt" in btn.label:
+            btn.click().run(timeout=30)
+            break
+    assert at.session_state["lang"] == "vi"
+    assert not at.exception

@@ -58,3 +58,18 @@ def test_memory_only_repo_does_not_crash():
     repo = Repository()  # không có db_path
     repo.add_faas_event({"zone_id": "Z-01"})
     assert repo.get_recent_faas_events() == []
+
+
+if __name__ == "__main__":
+    import gc
+    import tempfile
+
+    for name, fn in list(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            if fn.__code__.co_argcount == 0:
+                fn()
+            else:
+                with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+                    fn(Path(d))
+                    gc.collect()
+            print("PASSED", name)

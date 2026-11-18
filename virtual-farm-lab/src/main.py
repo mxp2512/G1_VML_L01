@@ -1,10 +1,12 @@
 from __future__ import annotations
 import argparse
+import os
 from pathlib import Path
 
 from simulation import Farm, load_scenario, load_map_from_csv
 from sensors import AdaptiveSensorSuite
 from communication import MQTTClient
+from communication.consumer import TelemetryConsumer
 from storage import Repository
 from analytics import compute_adaptive_sampling_economics
 from utils.logger import get_logger
@@ -15,6 +17,11 @@ def main() -> None:
     parser.add_argument("--scenario", default="normal")
     parser.add_argument("--steps", type=int, default=144)
     parser.add_argument("--map", default="config/maps/default_farm_map.csv")
+    parser.add_argument(
+        "--faas-url",
+        default=os.getenv("FAAS_URL"),
+        help="Base URL của Serverless FaaS (Knative). Bỏ trống = không bật consumer/FaaS trigger.",
+    )
     args = parser.parse_args()
 
     logger = get_logger("virtual_farm_lab")
@@ -25,6 +32,14 @@ def main() -> None:
     mqtt_client = MQTTClient()
     mqtt_client.connect()
     repo = Repository(db_path=Path("data/virtual_farm_lab.db"))
+
+    consumer = None
+    if args.faas_url:
+        consumer = TelemetryConsumer(mqtt_client, repo, faas_url=args.faas_url, apply_action=farm.apply_action)
+        consumer.start()
+        logger.info("FaaS consumer enabled: %s", args.faas_url)
+    else:
+        logger.info("FaaS consumer disabled (set --faas-url or FAAS_URL to enable)")
 
     logger.info("Virtual Farm Lab started: %s", farm.summary())
 
@@ -45,6 +60,8 @@ def main() -> None:
         econ["bandwidth_and_battery_saved_pct"],
         farm.summary(),
     )
+    if consumer is not None:
+        logger.info("FaaS consumer stats: %s", consumer.stats)
     mqtt_client.disconnect()
 
 

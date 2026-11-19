@@ -1,8 +1,31 @@
-"""Sensor package with base abstraction and concrete sensor placeholders."""
+from .base import Sensor, SensorReading, SensorFaultConfig
+from .humidity import HumiditySensor, VPDSensor
+from .soil_moisture import (
+    SoilMoistureSensor,
+    LightSensor,
+    WindSensor,
+    RainSensor,
+    NutrientSensor,
+    PhSensor,
+    EcSensor,
+    AdaptiveSensorSuite,
+)
+from .temperature import TemperatureSensor, SoilTemperatureSensor
 
-from .base import Sensor
-from .humidity import HumiditySensor
-from .soil_moisture import SoilMoistureSensor
-from .temperature import TemperatureSensor
-
-__all__ = ["Sensor", "TemperatureSensor", "HumiditySensor", "SoilMoistureSensor"]
+__all__ = [
+    "Sensor",
+    "SensorReading",
+    "SensorFaultConfig",
+    "HumiditySensor",
+    "VPDSensor",
+    "SoilMoistureSensor",
+    "LightSensor",
+    "WindSensor",
+    "RainSensor",
+    "NutrientSensor",
+    "PhSensor",
+    "EcSensor",
+    "AdaptiveSensorSuite",
+    "TemperatureSensor",
+    "SoilTemperatureSensor",
+]

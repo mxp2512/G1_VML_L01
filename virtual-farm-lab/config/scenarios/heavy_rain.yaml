@@ -1,0 +1,21 @@
+scenario:
+  id: "heavy_rain"
+  name: "Monsoon Heavy Rainstorm"
+  description: "Intense tropical depression with continuous heavy rainfall, soil saturation, surface runoff, and NPK nutrient leaching."
+  base_temp_c: 23.5
+  temp_amplitude_c: 3.0
+  base_humidity_pct: 93.0
+  humidity_amplitude_pct: 5.0
+  max_solar_par_umol: 480.0
+  cloud_cover_mean: 0.88
+  cloud_cover_volatility: 0.06
+  wind_speed_mean_ms: 5.2
+  wind_speed_std_ms: 1.5
+  rain_probability_per_hour: 0.78
+  rain_intensity_min_mm_hr: 12.0
+  rain_intensity_max_mm_hr: 42.0
+  rain_ph: 5.4
+  ambient_co2_ppm: 410.0
+  fault_noise_multiplier: 1.25
+  fault_missing_prob: 0.01
+  fault_stuck_prob: 0.0

@@ -1,6 +1,105 @@
-# Sensor configuration placeholder.
 sensors:
-  enabled:
-    - temperature
-    - humidity
-    - soil_moisture
+  broker:
+    host: "localhost"
+    port: 1883
+    keepalive_sec: 60
+    qos: 1
+    base_topic: "farm/vfl-agro-01"
+    telemetry_topic: "farm/vfl-agro-01/telemetry"
+    zone_topic_template: "farm/vfl-agro-01/zone/{zone_id}/telemetry"
+    command_topic: "farm/vfl-agro-01/actuators/command"
+    event_topic: "farm/vfl-agro-01/events"
+
+  sampling_schedule:
+    policy_name: "Diurnal-Adaptive-FaaS-Optimized"
+    morning_window: "06:00-18:00"
+    morning_interval_min: 10
+    evening_window: "18:00-22:00"
+    evening_interval_min: 30
+    night_window: "22:00-06:00"
+    night_interval_min: 60
+    emergency_override_min: 2
+
+  fault_injection:
+    enabled: false
+    noise_multiplier: 1.0
+    missing_value_prob: 0.0
+    stuck_sensor_prob: 0.0
+    calibration_drift_per_hour: 0.0
+
+  channels:
+    air_temperature:
+      unit: "°C"
+      noise_std: 0.20
+      min_val: -10.0
+      max_val: 60.0
+    soil_temperature:
+      unit: "°C"
+      noise_std: 0.15
+      min_val: -5.0
+      max_val: 55.0
+    relative_humidity:
+      unit: "%"
+      noise_std: 0.80
+      min_val: 5.0
+      max_val: 100.0
+    vpd:
+      unit: "kPa"
+      noise_std: 0.03
+      min_val: 0.0
+      max_val: 6.0
+    solar_par:
+      unit: "µmol/m²/s"
+      noise_std: 8.50
+      min_val: 0.0
+      max_val: 2500.0
+    wind_speed:
+      unit: "m/s"
+      noise_std: 0.12
+      min_val: 0.0
+      max_val: 35.0
+    rainfall:
+      unit: "mm"
+      noise_std: 0.05
+      min_val: 0.0
+      max_val: 200.0
+    soil_moisture:
+      unit: "%"
+      noise_std: 0.35
+      min_val: 0.0
+      max_val: 100.0
+    soil_ph:
+      unit: "pH"
+      noise_std: 0.04
+      min_val: 3.0
+      max_val: 10.0
+    soil_ec:
+      unit: "dS/m"
+      noise_std: 0.03
+      min_val: 0.0
+      max_val: 12.0
+    nitrogen:
+      unit: "mg/kg"
+      noise_std: 0.90
+      min_val: 0.0
+      max_val: 500.0
+    phosphorus:
+      unit: "mg/kg"
+      noise_std: 0.50
+      min_val: 0.0
+      max_val: 300.0
+    potassium:
+      unit: "mg/kg"
+      noise_std: 0.75
+      min_val: 0.0
+      max_val: 500.0
+    co2_ppm:
+      unit: "ppm"
+      noise_std: 4.50
+      min_val: 250.0
+      max_val: 2500.0
+    leaf_wetness:
+      unit: "%"
+      noise_std: 1.00
+      min_val: 0.0
+      max_val: 100.0

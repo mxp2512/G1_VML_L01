@@ -1,0 +1,21 @@
+scenario:
+  id: "heat_wave"
+  name: "Extreme Heat Wave & VPD Shock"
+  description: "Extreme afternoon temperatures exceeding 40C, critical Vapor Pressure Deficit (>2.8 kPa), and stomatal closure risk."
+  base_temp_c: 34.0
+  temp_amplitude_c: 7.5
+  base_humidity_pct: 32.0
+  humidity_amplitude_pct: 10.0
+  max_solar_par_umol: 1850.0
+  cloud_cover_mean: 0.04
+  cloud_cover_volatility: 0.02
+  wind_speed_mean_ms: 2.9
+  wind_speed_std_ms: 0.6
+  rain_probability_per_hour: 0.01
+  rain_intensity_min_mm_hr: 0.5
+  rain_intensity_max_mm_hr: 2.0
+  rain_ph: 6.3
+  ambient_co2_ppm: 422.0
+  fault_noise_multiplier: 1.2
+  fault_missing_prob: 0.0
+  fault_stuck_prob: 0.0

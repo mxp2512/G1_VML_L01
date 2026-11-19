@@ -1,0 +1,21 @@
+scenario:
+  id: "normal"
+  name: "Normal Tropical Diurnal Cycle"
+  description: "Balanced subtropical day/night cycle with moderate solar radiation, gentle wind, and brief afternoon clouds."
+  base_temp_c: 26.0
+  temp_amplitude_c: 6.5
+  base_humidity_pct: 68.0
+  humidity_amplitude_pct: 18.0
+  max_solar_par_umol: 1350.0
+  cloud_cover_mean: 0.22
+  cloud_cover_volatility: 0.08
+  wind_speed_mean_ms: 1.8
+  wind_speed_std_ms: 0.4
+  rain_probability_per_hour: 0.06
+  rain_intensity_min_mm_hr: 1.5
+  rain_intensity_max_mm_hr: 8.0
+  rain_ph: 6.2
+  ambient_co2_ppm: 415.0
+  fault_noise_multiplier: 1.0
+  fault_missing_prob: 0.0
+  fault_stuck_prob: 0.0

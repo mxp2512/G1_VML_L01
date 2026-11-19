@@ -1,0 +1,21 @@
+scenario:
+  id: "cold_snap"
+  name: "Highland Radiative Cold Snap"
+  description: "Sharp nocturnal temperature drop with low evaporation, reduced microbial/nutrient activity, and morning dew condensation."
+  base_temp_c: 13.5
+  temp_amplitude_c: 6.0
+  base_humidity_pct: 82.0
+  humidity_amplitude_pct: 14.0
+  max_solar_par_umol: 950.0
+  cloud_cover_mean: 0.35
+  cloud_cover_volatility: 0.10
+  wind_speed_mean_ms: 2.4
+  wind_speed_std_ms: 0.5
+  rain_probability_per_hour: 0.08
+  rain_intensity_min_mm_hr: 1.0
+  rain_intensity_max_mm_hr: 4.5
+  rain_ph: 6.1
+  ambient_co2_ppm: 412.0
+  fault_noise_multiplier: 1.0
+  fault_missing_prob: 0.0
+  fault_stuck_prob: 0.0

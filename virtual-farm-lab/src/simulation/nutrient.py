@@ -19,11 +19,11 @@ class Nutrient:
 
 
 FERTILIZER_PRESETS: Dict[str, dict] = {
-    "balanced_npk_20_20_20": {"name": "Balanced NPK 20-20-20", "n": 18.0, "p": 12.0, "k": 15.0, "ph_shift": -0.04, "ec_add": 0.28},
-    "vegetative_boost_30_10_10": {"name": "High-N Vegetative 30-10-10", "n": 28.0, "p": 8.0, "k": 10.0, "ph_shift": -0.08, "ec_add": 0.34},
-    "bloom_fruit_10_30_20": {"name": "Bloom & Fruit 10-30-20", "n": 10.0, "p": 24.0, "k": 22.0, "ph_shift": -0.03, "ec_add": 0.30},
-    "potassium_finish_5_10_35": {"name": "Sweetness & K-Finish 5-10-35", "n": 6.0, "p": 10.0, "k": 32.0, "ph_shift": 0.01, "ec_add": 0.26},
-    "organic_vermicompost": {"name": "Organic Vermicompost Tea", "n": 12.0, "p": 9.0, "k": 11.0, "ph_shift": 0.05, "ec_add": 0.12},
+    "balanced_npk_20_20_20": {"name": "Balanced NPK 20-20-20", "n": 32.0, "p": 18.0, "k": 22.0, "ph_shift": -0.04, "ec_add": 0.28},
+    "vegetative_boost_30_10_10": {"name": "High-N Vegetative 30-10-10", "n": 45.0, "p": 12.0, "k": 15.0, "ph_shift": -0.08, "ec_add": 0.34},
+    "bloom_fruit_10_30_20": {"name": "Bloom & Fruit 10-30-20", "n": 18.0, "p": 32.0, "k": 28.0, "ph_shift": -0.03, "ec_add": 0.30},
+    "potassium_finish_5_10_35": {"name": "Sweetness & K-Finish 5-10-35", "n": 12.0, "p": 15.0, "k": 38.0, "ph_shift": 0.01, "ec_add": 0.26},
+    "organic_vermicompost": {"name": "Organic Vermicompost Tea", "n": 24.0, "p": 14.0, "k": 18.0, "ph_shift": 0.05, "ec_add": 0.12},
 }
 
 

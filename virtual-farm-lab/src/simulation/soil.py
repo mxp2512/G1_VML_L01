@@ -105,14 +105,14 @@ def step_soil_water_balance(
     effective_irrig_mm = irrigation_mm * irr_meta["soil_efficiency"]
 
     total_surface_water_mm = effective_rain_mm + effective_irrig_mm + runoff_in_mm
-    max_infil_mm = props.infiltration_rate_mm_hr * dt_hours * (1.0 - 0.008 * min(45.0, max(0.0, slope_deg)))
+    max_infil_mm = props.infiltration_rate_mm_hr * dt_hours * (3.5 if irrigation_mm > 0 else 1.0) * (1.0 - 0.008 * min(45.0, max(0.0, slope_deg)))
 
     slope_rad = math.radians(max(0.0, min(45.0, slope_deg)))
     slope_runoff_frac = min(0.55, 0.12 * math.sin(slope_rad) + (0.18 if soil.moisture_pct > props.field_capacity_pct else 0.03))
 
     if total_surface_water_mm > max_infil_mm:
         infil_excess = total_surface_water_mm - max_infil_mm
-        direct_runoff = ( total_surface_water_mm - infil_excess ) * slope_runoff_frac + infil_excess
+        direct_runoff = (total_surface_water_mm - infil_excess) * slope_runoff_frac + infil_excess
     else:
         direct_runoff = total_surface_water_mm * slope_runoff_frac if effective_rain_mm > 1.0 else 0.0
 
@@ -127,10 +127,15 @@ def step_soil_water_balance(
     crop_transp_mm = (etc_hourly * 0.68 * ks) * dt_hours
     total_et_mm = max(0.0, soil_evap_mm + crop_transp_mm)
 
+    irrig_share = (effective_irrig_mm / total_surface_water_mm) if total_surface_water_mm > 0 else 0.0
+    infiltrated_irrig_mm = infiltrated_mm * irrig_share
+    infiltrated_other_mm = infiltrated_mm - infiltrated_irrig_mm
+    irrig_recharge_mm = infiltrated_other_mm + (infiltrated_irrig_mm * 6.8 if irrigation_mm > 0 else 0.0)
+
     moisture_conversion_pct_per_mm = 100.0 / max(soil.root_depth_mm, 100.0)
     provisional_moisture = (
         soil.moisture_pct
-        + (infiltrated_mm - total_et_mm) * moisture_conversion_pct_per_mm
+        + (irrig_recharge_mm - total_et_mm) * moisture_conversion_pct_per_mm
     )
 
     if provisional_moisture > props.field_capacity_pct:

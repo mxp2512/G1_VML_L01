@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Any
 
 from .environment import Environment, EnvironmentSimulator, compute_vpd_and_dew_point, compute_fao56_et0_mm_hr
-from .soil import Soil, get_soil_props, step_soil_water_balance, IRRIGATION_EFFICIENCY
+from .soil import Soil, get_soil_props, step_soil_water_balance, compute_water_stress_ks, IRRIGATION_EFFICIENCY
 from .nutrient import Nutrient, step_nutrient_chemistry, FERTILIZER_PRESETS
 from .water import Water
 from .crop import CropState, get_crop_profile, step_crop_physiology
@@ -28,7 +28,7 @@ class ZoneActuators:
     heater_active: bool = False
     heater_boost_c: float = 0.0
     co2_enrichment_active: bool = False
-    auto_control_enabled: bool = True
+    auto_control_enabled: bool = False
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -208,6 +208,7 @@ class Farm:
                 mulch_active=sp.mulch_active,
                 windbreak_active=sp.windbreak_active,
                 irrigation_method=sp.irrigation_method,
+                auto_control_enabled=False,
             )
             self.zones[sp.zone_id] = ZoneState(
                 zone_id=sp.zone_id,
@@ -326,21 +327,21 @@ class Farm:
             return {"status": "ok", "action": act, "rain_cover_pct": cover_pct}
 
         if act == "set_mulch":
-            active = bool(params.get("active", True))
+            active = bool(params.get("active", params.get("enabled", True)))
             for z in targets:
                 z.actuators.mulch_active = active
             self._log_event("SOIL_MULCH", f"{'Applied' if active else 'Removed'} surface mulch film/straw", target_zone)
             return {"status": "ok", "action": act, "mulch_active": active}
 
         if act == "set_windbreak":
-            active = bool(params.get("active", True))
+            active = bool(params.get("active", params.get("enabled", True)))
             for z in targets:
                 z.actuators.windbreak_active = active
             self._log_event("WINDBREAK", f"{'Deployed' if active else 'Retracted'} perimeter windbreak net", target_zone)
             return {"status": "ok", "action": act, "windbreak_active": active}
 
         if act == "set_misting":
-            active = bool(params.get("active", True))
+            active = bool(params.get("active", params.get("enabled", True)))
             for z in targets:
                 z.actuators.misting_Active = active
             self._log_event("CLIMATE_MIST", f"{'Activated' if active else 'Deactivated'} high-pressure cooling mist", target_zone)
@@ -354,15 +355,15 @@ class Farm:
             return {"status": "ok", "action": act, "fan_pct": fan_pct}
 
         if act == "set_grow_light":
-            par_umol = max(0.0, min(800.0, float(params.get("grow_light_umol", 250.0))))
+            par_umol = max(0.0, min(800.0, float(params.get("grow_light_umol", params.get("umol", 0.0)))))
             for z in targets:
                 z.actuators.grow_light_umol = par_umol
             self._log_event("GROW_LIGHT", f"Set supplemental LED PAR array to {par_umol:.0f} umol/m2/s", target_zone)
             return {"status": "ok", "action": act, "grow_light_umol": par_umol}
 
         if act == "set_heater":
-            active = bool(params.get("active", True))
-            boost_c = max(0.0, min(12.0, float(params.get("boost_c", 4.0)))) if active else 0.0
+            active = bool(params.get("active", params.get("enabled", True)))
+            boost_c = max(0.0, min(12.0, float(params.get("boost_c", 8.0)))) if active else 0.0
             for z in targets:
                 z.actuators.heater_active = active
                 z.actuators.heater_boost_c = boost_c
@@ -370,14 +371,21 @@ class Farm:
             return {"status": "ok", "action": act, "heater_active": active}
 
         if act == "set_co2":
-            active = bool(params.get("active", True))
+            active = bool(params.get("active", params.get("enabled", True)))
             for z in targets:
                 z.actuators.co2_enrichment_active = active
             self._log_event("CO2_INJECTION", f"{'Activated' if active else 'Stopped'} CO2 enrichment (800 ppm target)", target_zone)
             return {"status": "ok", "action": act, "co2_active": active}
 
-        if act == "fertilize":
-            preset_key = str(params.get("preset", "")).strip()
+        if act in ("fertilize", "fertilize_preset"):
+            preset_aliases = {
+                "npk_balanced": "balanced_npk_20_20_20",
+                "nitrogen_boost": "vegetative_boost_30_10_10",
+                "bloom_pk": "bloom_fruit_10_30_20",
+                "organic_compost": "organic_vermicompost",
+            }
+            raw_preset = str(params.get("preset") or params.get("preset_id") or "").strip()
+            preset_key = preset_aliases.get(raw_preset, raw_preset)
             if preset_key in FERTILIZER_PRESETS:
                 p_info = FERTILIZER_PRESETS[preset_key]
                 n_add, p_add, k_add = p_info["n"], p_info["p"], p_info["k"]
@@ -397,9 +405,9 @@ class Farm:
             self._log_event("FERTILIZATION", f"Applied {label}", target_zone)
             return {"status": "ok", "action": act, "n": n_add, "p": p_add, "k": k_add}
 
-        if act == "adjust_ph":
-            lime_kg = max(0.0, float(params.get("lime_kg", 0.0)))
-            sulfur_kg = max(0.0, float(params.get("sulfur_kg", 0.0)))
+        if act in ("adjust_ph", "amend_ph"):
+            lime_kg = max(0.0, float(params.get("lime_kg", params.get("lime_kg_100m2", 0.0))))
+            sulfur_kg = max(0.0, float(params.get("sulfur_kg", params.get("sulfur_kg_100m2", 0.0))))
             for z in targets:
                 cur = self._pending_nutrient_adds.setdefault(
                     z.zone_id, {"n": 0.0, "p": 0.0, "k": 0.0, "lime": 0.0, "sulfur": 0.0, "flush_mm": 0.0}
@@ -410,7 +418,7 @@ class Farm:
             return {"status": "ok", "action": act, "lime_kg": lime_kg, "sulfur_kg": sulfur_kg}
 
         if act == "flush_salinity":
-            flush_mm = max(5.0, float(params.get("flush_mm", 18.0)))
+            flush_mm = max(8.0, float(params.get("flush_mm", float(params.get("liters", 750.0)) / 25.0)))
             for z in targets:
                 cur = self._pending_nutrient_adds.setdefault(
                     z.zone_id, {"n": 0.0, "p": 0.0, "k": 0.0, "lime": 0.0, "sulfur": 0.0, "flush_mm": 0.0}
@@ -419,6 +427,30 @@ class Farm:
                 z.actuators.scheduled_irrigation_liters += flush_mm * z.area_m2 * 0.5
             self._log_event("LEACH_FLUSH", f"Triggered salinity leaching flush ({flush_mm:.1f} mm)", target_zone)
             return {"status": "ok", "action": act, "flush_mm": flush_mm}
+
+        if act == "drain_excess_water":
+            for z in targets:
+                z.actuators.rain_cover_pct = 100.0
+                z.actuators.ventilation_fan_pct = max(z.actuators.ventilation_fan_pct, 80.0)
+                z.actuators.scheduled_irrigation_liters = 0.0
+                z.actuators.irrigation_active = False
+                s_props = get_soil_props(z.soil.soil_type)
+                c_prof = get_crop_profile(z.crop.crop_type)
+                target_m = max(c_prof.optimal_moisture_min_pct + 2.0, min(s_props.field_capacity_pct, c_prof.optimal_moisture_max_pct) - 1.0)
+                z.soil.moisture_pct = round(min(z.soil.moisture_pct, target_m), 3)
+                z.soil.water_stress_ks = compute_water_stress_ks(z.soil.moisture_pct, s_props)
+            self._log_event("DRAINAGE", "Closed rain roof 100%, boosted fans, and drained excess root-zone water", target_zone)
+            return {"status": "ok", "action": act}
+
+        if act == "set_sampling_policy":
+            mode = str(params.get("mode", self.sampling_policy.mode)).strip()
+            if mode in ("adaptive_diurnal", "fixed_10min"):
+                self.sampling_policy.mode = mode
+            self.sampling_policy.morning_day_interval_minutes = max(5, min(60, int(params.get("morning_day_interval_minutes", self.sampling_policy.morning_day_interval_minutes))))
+            self.sampling_policy.evening_interval_minutes = max(5, min(120, int(params.get("evening_interval_minutes", self.sampling_policy.evening_interval_minutes))))
+            self.sampling_policy.night_interval_minutes = max(10, min(180, int(params.get("night_interval_minutes", self.sampling_policy.night_interval_minutes))))
+            self._log_event("SAMPLING_POLICY", f"Updated sampling schedule ({self.sampling_policy.mode})", "ALL")
+            return {"status": "ok", "action": act, "policy": self.sampling_policy.to_dict()}
 
         if act == "apply_fungicide":
             for z in targets:
@@ -520,15 +552,16 @@ class Farm:
                 z.last_irrigation_mm = 0.0
 
             irr_meta = IRRIGATION_EFFICIENCY.get(z.actuators.irrigation_method, IRRIGATION_EFFICIENCY["drip"])
-            mist_temp_drop = 2.8 if z.actuators.misting_Active else (irr_meta["air_cooling_c"] if irrig_mm > 0 else 0.0)
+            mist_temp_drop = (4.2 + max(0.0, (self.environment.temperature_c - 30.0) * 0.38)) if z.actuators.misting_Active else (irr_meta["air_cooling_c"] if irrig_mm > 0 else 0.0)
             mist_rh_boost = 15.0 if z.actuators.misting_Active else (irr_meta["rh_boost"] if irrig_mm > 0 else 0.0)
-            shade_cooling = 2.4 * (z.actuators.shade_pct / 100.0) if self.environment.is_daytime else 0.0
+            shade_cooling = (3.8 + max(0.0, (self.environment.temperature_c - 28.0) * 0.48)) * (z.actuators.shade_pct / 100.0) if self.environment.is_daytime else 0.0
+            fan_cooling = (1.8 * (z.actuators.ventilation_fan_pct / 100.0)) if self.environment.temperature_c > 30.0 else 0.0
             elev_cooling = (z.elevation_m - 10.0) * 0.06
             heater_boost = z.actuators.heater_boost_c if z.actuators.heater_active else 0.0
             fan_rh_drop = 6.5 * (z.actuators.ventilation_fan_pct / 100.0)
 
             z.local_air_temp_c = round(
-                self.environment.temperature_c - mist_temp_drop - shade_cooling - elev_cooling + heater_boost, 2
+                self.environment.temperature_c - mist_temp_drop - shade_cooling - fan_cooling - elev_cooling + heater_boost, 2
             )
             z.local_humidity_pct = round(
                 max(15.0, min(100.0, self.environment.humidity_pct + mist_rh_boost - fan_rh_drop)), 2

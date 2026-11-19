@@ -106,7 +106,8 @@ def step_crop_physiology(
 
     rain_wetness = min(75.0, rainfall_mm * 25.0)
     dew_wetness = 18.0 if humidity_pct > 90.0 else 0.0
-    drying_rate = (vpd_kpa * 12.0 + wind_speed_ms * 4.5 + (ventilation_fan_pct / 100.0) * 18.0) * dt_hours
+    fan_drying = (ventilation_fan_pct / 100.0) * (45.0 if ventilation_fan_pct >= 70.0 else 18.0)
+    drying_rate = (vpd_kpa * 12.0 + wind_speed_ms * 4.5 + fan_drying) * dt_hours
     new_leaf_wetness = max(0.0, min(100.0, crop.leaf_wetness_pct + rain_wetness + canopy_wetness_input + dew_wetness - drying_rate))
 
     stress_water = round((1.0 - water_stress_ks) * 100.0, 1)
@@ -134,7 +135,10 @@ def step_crop_physiology(
 
     fungal_conducive = (new_leaf_wetness > 50.0 and humidity_pct > 80.0 and 16.0 <= air_temp_c <= 30.0)
     if fungicide_applied:
-        new_disease_risk = max(2.0, crop.disease_risk_pct * 0.25)
+        new_disease_risk = max(4.0, crop.disease_risk_pct * 0.22)
+        new_leaf_wetness = min(new_leaf_wetness, 25.0)
+    elif ventilation_fan_pct >= 70.0:
+        new_disease_risk = max(4.0, crop.disease_risk_pct - (6.0 + 10.0 * (ventilation_fan_pct / 100.0)) * dt_hours)
     elif fungal_conducive:
         fan_mitigation = 1.0 - 0.55 * (ventilation_fan_pct / 100.0)
         new_disease_risk = min(100.0, crop.disease_risk_pct + (4.8 * fan_mitigation) * dt_hours)

@@ -33,6 +33,10 @@ from analytics import (
     compute_adaptive_sampling_economics,
 )
 
+# Cấu hình biến môi trường kết nối MQTT (sẵn sàng cho Docker/K8s sau này)
+MQTT_HOST = os.getenv("MQTT_BROKER_HOST", "localhost")
+MQTT_PORT = int(os.getenv("MQTT_BROKER_PORT", 1883))
+CONTROL_TOPIC = "farm/actuators/control"
 
 SCENARIO_CATALOG: Dict[str, Dict[str, Dict[str, str]]] = {
     "normal": {
@@ -1586,6 +1590,11 @@ def main() -> None:
     else:
         render_workspace_body(active_page)
 
+# Khởi tạo trạng thái lưu dữ liệu và nút bấm
+if "history" not in st.session_state:
+    st.session_state.history = []
+if "is_watering" not in st.session_state:
+    st.session_state.is_watering = False
 
 if __name__ == "__main__":
     main()

@@ -72,6 +72,8 @@ class AdaptiveSensorSuite:
     def __init__(self, zone_ids: List[str], seed: int = 42) -> None:
         self.seed = seed
         self.fault_config = SensorFaultConfig()
+        self.zone_faults: Dict[str, SensorFaultConfig] = {}
+        self.zone_spike_offsets: Dict[str, float] = {}
         self.weather_sensors: Dict[str, Sensor] = {
             "air_temperature": TemperatureSensor("SEN-ENV-TEMP", "WEATHER_STATION", seed=seed + 1),
             "relative_humidity": HumiditySensor("SEN-ENV-HUM", "WEATHER_STATION", seed=seed + 2),
@@ -98,6 +100,25 @@ class AdaptiveSensorSuite:
                 "soil_ph": PhSensor(f"SEN-{zid}-PH", zid, seed=base_s + 8),
                 "soil_ec": EcSensor(f"SEN-{zid}-EC", zid, seed=base_s + 9),
             }
+
+    def set_zone_fault(self, zone_id: str, fault_mode: str, magnitude: float = 12.0) -> None:
+        mode = fault_mode.lower().strip()
+        if mode == "none":
+            self.zone_faults.pop(zone_id, None)
+            self.zone_spike_offsets.pop(zone_id, None)
+            return
+        if mode == "dropout":
+            self.zone_faults[zone_id] = SensorFaultConfig(missing_prob=1.0)
+            self.zone_spike_offsets.pop(zone_id, None)
+        elif mode == "stuck":
+            self.zone_faults[zone_id] = SensorFaultConfig(stuck_prob=1.0)
+            self.zone_spike_offsets.pop(zone_id, None)
+        elif mode == "spike":
+            self.zone_faults[zone_id] = SensorFaultConfig(noise_multiplier=max(4.0, float(magnitude)))
+            self.zone_spike_offsets[zone_id] = float(magnitude)
+        elif mode == "high_noise":
+            self.zone_faults[zone_id] = SensorFaultConfig(noise_multiplier=max(6.0, float(magnitude)))
+            self.zone_spike_offsets.pop(zone_id, None)
 
     def sample_farm(self, step_snapshot: dict, force: bool = False) -> Optional[dict]:
         if not force and not step_snapshot.get("sensor_sampled_this_tick", True):
@@ -148,33 +169,45 @@ class AdaptiveSensorSuite:
 
         for zid, z_flat in zones_data.items():
             z_sens = self.zone_sensors[zid]
+            zf = self.zone_faults.get(zid)
+            zone_fault = (
+                SensorFaultConfig(
+                    noise_multiplier=max(active_fault.noise_multiplier, zf.noise_multiplier),
+                    missing_prob=max(active_fault.missing_prob, zf.missing_prob),
+                    stuck_prob=max(active_fault.stuck_prob, zf.stuck_prob),
+                    drift_per_hour=active_fault.drift_per_hour + zf.drift_per_hour,
+                )
+                if zf is not None
+                else active_fault
+            )
+            spike_add = self.zone_spike_offsets.get(zid, 0.0)
             zr = {
                 "soil_moisture": z_sens["soil_moisture"].measure(
-                    z_flat["soil_moisture_pct"], ts, s_min, interval_min, mode_label, active_fault
+                    z_flat["soil_moisture_pct"] + spike_add, ts, s_min, interval_min, mode_label, zone_fault
                 ).to_dict(),
                 "soil_temperature": z_sens["soil_temperature"].measure(
-                    z_flat["soil_temp_c"], ts, s_min, interval_min, mode_label, active_fault
+                    z_flat["soil_temp_c"], ts, s_min, interval_min, mode_label, zone_fault
                 ).to_dict(),
                 "local_air_temp": z_sens["local_air_temp"].measure(
-                    z_flat["local_air_temp_c"], ts, s_min, interval_min, mode_label, active_fault
+                    z_flat["local_air_temp_c"] + spike_add, ts, s_min, interval_min, mode_label, zone_fault
                 ).to_dict(),
                 "local_vpd": z_sens["local_vpd"].measure(
-                    z_flat["local_vpd_kpa"], ts, s_min, interval_min, mode_label, active_fault
+                    z_flat["local_vpd_kpa"], ts, s_min, interval_min, mode_label, zone_fault
                 ).to_dict(),
                 "nitrogen": z_sens["nitrogen"].measure(
-                    z_flat["nitrogen_mg_kg"], ts, s_min, interval_min, mode_label, active_fault
+                    z_flat["nitrogen_mg_kg"], ts, s_min, interval_min, mode_label, zone_fault
                 ).to_dict(),
                 "phosphorus": z_sens["phosphorus"].measure(
-                    z_flat["phosphorus_mg_kg"], ts, s_min, interval_min, mode_label, active_fault
+                    z_flat["phosphorus_mg_kg"], ts, s_min, interval_min, mode_label, zone_fault
                 ).to_dict(),
                 "potassium": z_sens["potassium"].measure(
-                    z_flat["potassium_mg_kg"], ts, s_min, interval_min, mode_label, active_fault
+                    z_flat["potassium_mg_kg"], ts, s_min, interval_min, mode_label, zone_fault
                 ).to_dict(),
                 "soil_ph": z_sens["soil_ph"].measure(
-                    z_flat["soil_ph"], ts, s_min, interval_min, mode_label, active_fault
+                    z_flat["soil_ph"], ts, s_min, interval_min, mode_label, zone_fault
                 ).to_dict(),
                 "soil_ec": z_sens["soil_ec"].measure(
-                    z_flat["soil_ec_ds_m"], ts, s_min, interval_min, mode_label, active_fault
+                    z_flat["soil_ec_ds_m"], ts, s_min, interval_min, mode_label, zone_fault
                 ).to_dict(),
             }
             zone_readings[zid] = zr

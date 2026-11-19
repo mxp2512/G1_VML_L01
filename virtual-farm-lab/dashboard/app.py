@@ -20,6 +20,8 @@ from simulation import (
     CROP_PROFILES,
     SOIL_HYDRAULIC_TABLE,
     IRRIGATION_EFFICIENCY,
+    get_crop_profile,
+    get_soil_props,
     load_scenario,
     parse_map_csv_text,
     load_map_from_csv,
@@ -126,15 +128,15 @@ EMBER_DARK_CSS = (
     "<style>"
     "@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');"
     ":root {"
-    "  --bg-main: rgb(13, 14, 17);"
-    "  --bg-sidebar: rgb(17, 18, 22);"
-    "  --bg-card: rgb(21, 23, 28);"
-    "  --bg-input: rgb(25, 27, 34);"
-    "  --border-subtle: rgb(36, 39, 48);"
-    "  --text-primary: rgb(244, 245, 247);"
-    "  --text-secondary: rgb(160, 168, 182);"
-    "  --text-muted: rgb(110, 118, 132);"
-    "  --accent-blue: rgb(59, 130, 246);"
+    "  --bg-main: rgb(10, 16, 13);"
+    "  --bg-sidebar: rgb(13, 21, 17);"
+    "  --bg-card: rgb(17, 27, 22);"
+    "  --bg-input: rgb(22, 34, 28);"
+    "  --border-subtle: rgb(35, 54, 44);"
+    "  --text-primary: rgb(240, 247, 244);"
+    "  --text-secondary: rgb(158, 181, 169);"
+    "  --text-muted: rgb(107, 130, 118);"
+    "  --accent-blue: rgb(20, 184, 166);"
     "  --accent-green: rgb(16, 185, 129);"
     "  --accent-amber: rgb(245, 158, 11);"
     "  --accent-rose: rgb(244, 63, 94);"
@@ -145,7 +147,7 @@ EMBER_DARK_CSS = (
     "  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;"
     "}"
     "[data-testid='stHeader'] {"
-    "  background-color: rgba(13, 14, 17, 0.88) !important;"
+    "  background-color: rgba(10, 16, 13, 0.88) !important;"
     "  backdrop-filter: blur(8px) !important;"
     "  border-bottom: 1px solid var(--border-subtle) !important;"
     "}"
@@ -166,9 +168,16 @@ EMBER_DARK_CSS = (
     "  color: var(--text-primary) !important;"
     "}"
     ".block-container {"
-    "  padding-top: 2.0rem !important;"
+    "  padding-top: 4.6rem !important;"
     "  padding-bottom: 3rem !important;"
     "  max-width: 1440px !important;"
+    "}"
+    "[data-testid='stVerticalBlockBorderWrapper'] {"
+    "  background-color: rgb(17, 27, 22) !important;"
+    "  border: 1px solid rgb(35, 54, 44) !important;"
+    "  border-radius: 12px !important;"
+    "  padding: 16px 18px !important;"
+    "  margin-bottom: 14px !important;"
     "}"
     "h1, h2, h3, h4, h5, h6, p, span, label, div {"
     "  color: var(--text-primary);"
@@ -185,38 +194,57 @@ EMBER_DARK_CSS = (
     "  border-radius: 8px !important;"
     "}"
     "div[data-baseweb='popover'] > div, ul[role='listbox'], li[role='option'] {"
-    "  background-color: rgb(24, 26, 33) !important;"
+    "  background-color: rgb(19, 30, 24) !important;"
     "  color: var(--text-primary) !important;"
     "}"
     "li[role='option']:hover {"
-    "  background-color: rgb(38, 42, 54) !important;"
+    "  background-color: rgb(29, 46, 37) !important;"
     "}"
     ".stButton > button, .stDownloadButton > button, [data-testid='stPopover'] > div > button {"
-    "  background-color: rgb(25, 28, 35) !important;"
+    "  background-color: rgb(21, 33, 27) !important;"
     "  color: var(--text-primary) !important;"
-    "  border: 1px solid var(--border-subtle) !important;"
+    "  border: 1px solid rgb(38, 60, 49) !important;"
     "  border-radius: 8px !important;"
-    "  font-size: 13px !important;"
+    "  font-size: 12.5px !important;"
     "  font-weight: 500 !important;"
-    "  padding: 0.42rem 0.75rem !important;"
+    "  padding: 0.42rem 0.62rem !important;"
     "  transition: background-color 0.15s ease, border-color 0.15s ease !important;"
-    "  overflow: hidden !important;"
-    "  text-overflow: ellipsis !important;"
     "  white-space: nowrap !important;"
     "}"
+    ".ember-feedback {"
+    "  background-color: rgba(16, 185, 129, 0.14);"
+    "  border: 1px solid rgba(16, 185, 129, 0.45);"
+    "  border-left: 3px solid rgb(16, 185, 129);"
+    "  border-radius: 10px;"
+    "  padding: 10px 14px;"
+    "  font-size: 13px;"
+    "  color: rgb(209, 250, 229);"
+    "  margin-bottom: 12px;"
+    "}"
+    ".ember-mini-stat {"
+    "  background-color: rgb(17, 27, 22);"
+    "  border: 1px solid rgb(35, 54, 44);"
+    "  border-radius: 10px;"
+    "  padding: 10px 12px;"
+    "  margin-bottom: 10px;"
+    "}"
     ".stButton > button:hover, .stDownloadButton > button:hover, [data-testid='stPopover'] > div > button:hover {"
-    "  background-color: rgb(35, 39, 49) !important;"
-    "  border-color: rgb(75, 85, 99) !important;"
+    "  background-color: rgb(29, 46, 37) !important;"
+    "  border-color: rgb(16, 185, 129) !important;"
     "  color: rgb(255, 255, 255) !important;"
     "  white-space: normal !important;"
     "  height: auto !important;"
     "  z-index: 20 !important;"
     "}"
     ".stButton > button[kind='primary'] {"
-    "  background: linear-gradient(180deg, rgb(59, 130, 246) 0%, rgb(37, 99, 235) 100%) !important;"
-    "  border-color: rgb(59, 130, 246) !important;"
+    "  background: linear-gradient(180deg, rgb(16, 185, 129) 0%, rgb(5, 150, 105) 100%) !important;"
+    "  border-color: rgb(16, 185, 129) !important;"
     "  color: rgb(255, 255, 255) !important;"
     "  font-weight: 600 !important;"
+    "}"
+    ".stButton > button[kind='primary']:hover {"
+    "  background: linear-gradient(180deg, rgb(52, 211, 153) 0%, rgb(16, 185, 129) 100%) !important;"
+    "  border-color: rgb(52, 211, 153) !important;"
     "}"
     "div[role='radiogroup'] {"
     "  gap: 4px !important;"
@@ -230,11 +258,11 @@ EMBER_DARK_CSS = (
     "  width: 100% !important;"
     "}"
     "div[role='radiogroup'] > label:hover {"
-    "  background-color: rgb(26, 28, 35) !important;"
+    "  background-color: rgb(22, 34, 28) !important;"
     "}"
     "div[role='radiogroup'] > label[data-checked='true'], div[role='radiogroup'] > label:has(input:checked) {"
-    "  background-color: rgb(31, 34, 43) !important;"
-    "  border-color: rgb(52, 57, 70) !important;"
+    "  background-color: rgb(25, 41, 33) !important;"
+    "  border-color: rgb(35, 54, 44) !important;"
     "}"
     "div[role='radiogroup'] > label p {"
     "  color: var(--text-primary) !important;"
@@ -242,7 +270,7 @@ EMBER_DARK_CSS = (
     "  font-weight: 500 !important;"
     "}"
     ".ember-header {"
-    "  background: linear-gradient(180deg, rgb(23, 25, 31) 0%, rgb(18, 20, 25) 100%);"
+    "  background: linear-gradient(180deg, rgb(20, 31, 25) 0%, rgb(15, 24, 19) 100%);"
     "  border: 1px solid var(--border-subtle);"
     "  border-radius: 14px;"
     "  padding: 18px 22px;"
@@ -285,7 +313,7 @@ EMBER_DARK_CSS = (
     "  font-weight: 600;"
     "}"
     ".ember-card {"
-    "  background: linear-gradient(180deg, rgb(24, 26, 32) 0%, rgb(19, 21, 26) 100%);"
+    "  background: linear-gradient(180deg, rgb(20, 32, 26) 0%, rgb(16, 25, 20) 100%);"
     "  border: 1px solid var(--border-subtle);"
     "  border-radius: 14px;"
     "  padding: 18px 20px;"
@@ -322,9 +350,9 @@ EMBER_DARK_CSS = (
     "  letter-spacing: -0.2px;"
     "}"
     ".ember-note {"
-    "  background-color: rgb(18, 20, 25);"
-    "  border: 1px solid var(--border-subtle);"
-    "  border-left: 3px solid var(--accent-blue);"
+    "  background-color: rgb(15, 25, 20);"
+    "  border: 1px solid rgb(35, 54, 44);"
+    "  border-left: 3px solid rgb(16, 185, 129);"
     "  border-radius: 8px;"
     "  padding: 10px 14px;"
     "  font-size: 12.8px;"
@@ -337,8 +365,9 @@ EMBER_DARK_CSS = (
     "  color: var(--text-primary);"
     "}"
     ".ember-scenario-box {"
-    "  background-color: rgb(22, 24, 30);"
-    "  border: 1px solid var(--border-subtle);"
+    "  background-color: rgb(15, 25, 20);"
+    "  border: 1px solid rgb(35, 54, 44);"
+    "  border-left: 3px solid rgb(16, 185, 129);"
     "  border-radius: 10px;"
     "  padding: 11px 13px;"
     "  font-size: 12px;"
@@ -363,7 +392,7 @@ EMBER_DARK_CSS = (
     "  font-size: 14px;"
     "  font-weight: 700;"
     "  letter-spacing: 0.5px;"
-    "  background: linear-gradient(90deg, rgb(90, 100, 118) 0%, rgb(255, 255, 255) 50%, rgb(90, 100, 118) 100%);"
+    "  background: linear-gradient(90deg, rgba(16, 185, 129, 0.35) 0%, rgb(52, 211, 153) 35%, rgb(255, 255, 255) 50%, rgb(45, 212, 191) 65%, rgba(16, 185, 129, 0.35) 100%);"
     "  background-size: 200% auto;"
     "  -webkit-background-clip: text;"
     "  -webkit-text-fill-color: transparent;"
@@ -378,7 +407,7 @@ EMBER_DARK_CSS = (
     ".ember-table th {"
     "  text-align: left;"
     "  padding: 10px 12px;"
-    "  background-color: rgb(25, 27, 34);"
+    "  background-color: rgb(22, 34, 28);"
     "  color: var(--text-secondary);"
     "  font-weight: 600;"
     "  font-size: 12px;"
@@ -386,11 +415,11 @@ EMBER_DARK_CSS = (
     "}"
     ".ember-table td {"
     "  padding: 10px 12px;"
-    "  border-bottom: 1px solid rgb(28, 31, 38);"
+    "  border-bottom: 1px solid rgb(28, 43, 35);"
     "  color: var(--text-primary);"
     "}"
     ".ember-table tr:hover td {"
-    "  background-color: rgb(24, 27, 34);"
+    "  background-color: rgb(22, 34, 28);"
     "}"
     ".dot-green { display:inline-block; width:8px; height:8px; border-radius:50%; background:rgb(16, 185, 129); margin-right:6px; }"
     ".dot-amber { display:inline-block; width:8px; height:8px; border-radius:50%; background:rgb(245, 158, 11); margin-right:6px; }"
@@ -401,9 +430,9 @@ EMBER_DARK_CSS = (
 
 BRAND_SVG = (
     "<svg width='28' height='28' viewBox='0 0 32 32' fill='none' xmlns='http://www.w3.org/2000/svg'>"
-    "<circle cx='16' cy='16' r='14' fill='rgb(244, 245, 247)'/>"
-    "<path d='M10 21C10 14.5 15.5 10 22 10C22 16.5 17.5 22 10 21Z' fill='rgb(13, 14, 17)'/>"
-    "<path d='M13 19L20 12' stroke='rgb(244, 245, 247)' stroke-width='2' stroke-linecap='round'/>"
+    "<circle cx='16' cy='16' r='14' fill='rgb(16, 185, 129)'/>"
+    "<path d='M10 21C10 14.5 15.5 10 22 10C22 16.5 17.5 22 10 21Z' fill='rgb(10, 16, 13)'/>"
+    "<path d='M13 19L20 12' stroke='rgb(240, 247, 244)' stroke-width='2' stroke-linecap='round'/>"
     "</svg>"
 )
 
@@ -435,6 +464,8 @@ def init_session_state() -> None:
     st.session_state.repo = repo
     st.session_state.history = []
     st.session_state.sensor_log = []
+    st.session_state.last_action_feedback = ""
+    st.session_state.ctrl_needs_resync = True
 
     for _ in range(18):
         advance_simulation_tick(dt_minutes=10)
@@ -469,8 +500,68 @@ def reload_farm_with_specs(specs: List[ZoneSpec]) -> None:
     st.session_state.sensor_suite = AdaptiveSensorSuite(list(new_farm.zones.keys()), seed=42)
     st.session_state.history = []
     st.session_state.sensor_log = []
+    st.session_state.ctrl_needs_resync = True
     for _ in range(12):
         advance_simulation_tick(dt_minutes=10)
+
+
+DARK_MAP_POS_SCALE = [
+    [0.0, "rgb(20, 54, 66)"],
+    [0.45, "rgb(15, 118, 110)"],
+    [1.0, "rgb(16, 185, 129)"],
+]
+
+DARK_MAP_WARN_SCALE = [
+    [0.0, "rgb(22, 78, 99)"],
+    [0.5, "rgb(180, 83, 9)"],
+    [1.0, "rgb(190, 18, 60)"],
+]
+
+
+def sync_controls_ui_from_farm(target_zone: str, force: bool = False) -> tuple[dict, bool]:
+    farm: Farm = st.session_state.farm
+    zone_ids = list(farm.zones.keys())
+    if target_zone != "ALL" and target_zone not in farm.zones:
+        target_zone = "ALL"
+    ref_zone = farm.zones[zone_ids[0]] if target_zone == "ALL" else farm.zones[target_zone]
+    did_resync = False
+    if "ctrl_ui" not in st.session_state:
+        st.session_state.ctrl_ui = {
+            "target_zone": target_zone,
+            "irrig_liters": 450,
+            "irrig_method": "drip",
+            "fert_preset": "npk_balanced",
+            "shade": int(ref_zone.actuators.shade_pct),
+            "rain": int(ref_zone.actuators.rain_cover_pct),
+            "fan": int(ref_zone.actuators.ventilation_fan_pct),
+            "light": int(ref_zone.actuators.grow_light_umol),
+            "mulch": bool(ref_zone.actuators.mulch_active),
+            "mist": bool(ref_zone.actuators.misting_Active),
+            "auto": bool(ref_zone.actuators.auto_control_enabled),
+            "wind": bool(ref_zone.actuators.windbreak_active),
+            "heat": bool(ref_zone.actuators.heater_active),
+            "co2": bool(ref_zone.actuators.co2_enrichment_active),
+        }
+        st.session_state.ctrl_synced_zone = target_zone
+        st.session_state.ctrl_needs_resync = False
+        did_resync = True
+    elif force or st.session_state.get("ctrl_needs_resync", False) or st.session_state.get("ctrl_synced_zone") != target_zone:
+        ui = st.session_state.ctrl_ui
+        ui["target_zone"] = target_zone
+        ui["shade"] = int(ref_zone.actuators.shade_pct)
+        ui["rain"] = int(ref_zone.actuators.rain_cover_pct)
+        ui["fan"] = int(ref_zone.actuators.ventilation_fan_pct)
+        ui["light"] = int(ref_zone.actuators.grow_light_umol)
+        ui["mulch"] = bool(ref_zone.actuators.mulch_active)
+        ui["mist"] = bool(ref_zone.actuators.misting_Active)
+        ui["auto"] = bool(ref_zone.actuators.auto_control_enabled)
+        ui["wind"] = bool(ref_zone.actuators.windbreak_active)
+        ui["heat"] = bool(ref_zone.actuators.heater_active)
+        ui["co2"] = bool(ref_zone.actuators.co2_enrichment_active)
+        st.session_state.ctrl_synced_zone = target_zone
+        st.session_state.ctrl_needs_resync = False
+        did_resync = True
+    return st.session_state.ctrl_ui, did_resync
 
 
 def compute_delta_str(key: str, unit: str = "", decimals: int = 1) -> tuple[str, str]:
@@ -504,81 +595,252 @@ def build_user_friendly_recommendations(zones_flat: List[dict], agg: dict) -> Li
         recs.append({
             "severity": "CRITICAL",
             "zone_id": tr("Water Tank", "Bể chứa"),
+            "target_zone": "ALL",
+            "action_type": "fix_low_reservoir",
+            "action_key": "fix_low_reservoir",
             "title": tr("Low Water Tank Reserve", "Mực nước bể chứa thấp"),
             "detail": tr("Main irrigation reservoir is running low.", "Lượng nước dự trữ trong bể chính đang xuống thấp."),
-            "recommendation": tr("Refill the water tank or open rainwater harvesting.", "Bơm bổ sung nước vào bể hoặc thu gom nước mưa."),
+            "recommendation": tr("Refill the water tank by +40,000 L immediately.", "Bơm bổ sung ngay +40,000 Lít nước vào bể chứa."),
         })
 
     for z in zones_flat:
         zid = z["zone_id"]
+        prof = get_crop_profile(z["crop_type"])
         m = z["soil_moisture_pct"]
         temp = z["local_air_temp_c"]
         ph = z["soil_ph"]
         dis = z["disease_risk_pct"]
         nit = z["nitrogen_mg_kg"]
 
-        if m < 20.0:
+        s_fc = SOIL_HYDRAULIC_TABLE.get(str(z.get("soil_type", "loam")).lower(), SOIL_HYDRAULIC_TABLE["loam"]).field_capacity_pct
+        dry_thresh = min(s_fc - 2.0, max(18.0, prof.optimal_moisture_min_pct - 4.0))
+        wet_thresh = prof.optimal_moisture_max_pct + 6.0
+        heat_thresh = max(32.5, prof.optimal_temp_max_c + 3.0)
+        cold_thresh = min(13.0, prof.optimal_temp_min_c - 3.0)
+
+        if m < dry_thresh:
             recs.append({
                 "severity": "CRITICAL",
                 "zone_id": zid,
+                "target_zone": zid,
+                "action_type": "fix_dry_soil",
                 "title": f"{tr('Dry Soil', 'Đất khô hạn')} — {m:.1f}%",
-                "detail": tr("Root zone moisture has dropped below the safe threshold.", "Độ ẩm vùng rễ đã tụt xuống dưới mức an toàn cho cây."),
-                "recommendation": tr("Apply 400 L of Drip Irrigation and enable Surface Mulch.", "Tưới nhỏ giọt ngay 400 Lít nước và bật phủ rơm giữ ẩm."),
+                "detail": tr("Root zone moisture has dropped below the safe crop threshold.", "Độ ẩm vùng rễ đã tụt xuống dưới ngưỡng an toàn của cây."),
+                "recommendation": tr("Apply scaled Drip Irrigation and enable Surface Mulch.", "Tưới nhỏ giọt theo diện tích và bật phủ rơm giữ ẩm."),
             })
-        elif m > 45.0:
+        elif m > wet_thresh:
             recs.append({
                 "severity": "WARNING",
                 "zone_id": zid,
+                "target_zone": zid,
+                "action_type": "fix_excess_water",
                 "title": f"{tr('Excess Soil Water', 'Đất thừa ẩm')} — {m:.1f}%",
                 "detail": tr("Soil is overly saturated and roots may lack oxygen.", "Đất đang quá ướt, rễ cây có nguy cơ thiếu oxy."),
-                "recommendation": tr("Close the Rain Roof to 100% and pause watering.", "Đóng mái che mưa 100% và tạm ngưng tưới nước."),
+                "recommendation": tr("Close Rain Roof 100%, boost fans, and drain excess water.", "Đóng mái che mưa 100%, bật quạt và thoát nước dư thừa."),
             })
 
-        if temp > 33.0:
+        if temp > heat_thresh:
             recs.append({
                 "severity": "CRITICAL",
                 "zone_id": zid,
+                "target_zone": zid,
+                "action_type": "fix_heat_stress",
                 "title": f"{tr('High Heat Stress', 'Căng thẳng nhiệt độ cao')} — {temp:.1f}°C",
                 "detail": tr("High air temperature is causing rapid leaf water loss.", "Nhiệt độ không khí cao làm lá cây mất nước rất nhanh."),
-                "recommendation": tr("Pull Shade Net to 65% and turn on Cooling Mist.", "Kéo lưới che nắng lên 65% và bật phun sương hạ nhiệt."),
+                "recommendation": tr("Deploy Shade Net to 75%, turn on Cooling Mist and 85% Fans.", "Kéo lưới che nắng 75%, bật phun sương và quạt 85%."),
+            })
+        elif temp < cold_thresh:
+            recs.append({
+                "severity": "CRITICAL",
+                "zone_id": zid,
+                "target_zone": zid,
+                "action_type": "fix_cold_stress",
+                "title": f"{tr('Low Temperature Cold Stress', 'Căng thẳng rét đậm')} — {temp:.1f}°C",
+                "detail": tr("Low air temperature slows root uptake and crop metabolism.", "Nhiệt độ quá thấp làm chậm trao đổi chất và hút dinh dưỡng."),
+                "recommendation": tr("Enable Frost Heater +8°C and close Rain Roof 80%.", "Bật máy sưởi chống rét +8°C và đóng mái che 80%."),
             })
 
         if nit < 85.0:
             recs.append({
                 "severity": "WARNING",
                 "zone_id": zid,
+                "target_zone": zid,
+                "action_type": "fix_low_nitrogen",
                 "title": f"{tr('Low Soil Nitrogen', 'Thiếu hụt Đạm trong đất')} — {nit:.0f} mg/kg",
                 "detail": tr("Nitrogen has been depleted by crop uptake or rain leaching.", "Lượng đạm đã giảm do cây hút hoặc bị nước mưa rửa trôi."),
-                "recommendation": tr("Apply Balanced 20-20-20 Fertilizer in Farm Controls.", "Bón bổ sung phân cân bằng 20-20-20 tại mục Điều khiển."),
+                "recommendation": tr("Apply Balanced 20-20-20 Fertilizer immediately.", "Bón bổ sung ngay phân cân bằng NPK 20-20-20."),
             })
 
-        if ph < 5.5 or ph > 7.3:
+        if ph < 5.5:
             recs.append({
                 "severity": "WARNING",
                 "zone_id": zid,
-                "title": f"{tr('Unbalanced Soil pH', 'Độ pH đất mất cân bằng')} — pH {ph:.2f}",
-                "detail": tr("Roots cannot absorb nutrients efficiently outside pH 6.0-6.8.", "Rễ cây khó hấp thụ phân bón khi pH nằm ngoài khoảng 6.0-6.8."),
-                "recommendation": tr("Add Lime to raise pH or add Sulfur to lower pH.", "Bón Vôi nếu đất chua hoặc bón Lưu huỳnh nếu đất kiềm."),
+                "target_zone": zid,
+                "action_type": "fix_low_ph",
+                "title": f"{tr('Acidic Soil pH', 'Đất bị chua · pH thấp')} — pH {ph:.2f}",
+                "detail": tr("Acidic soil locks out nutrients outside pH 6.0-6.8.", "Đất chua làm rễ cây khó hấp thụ phân bón ngoài pH 6.0-6.8."),
+                "recommendation": tr("Add Agricultural Lime · 3.0 kg per 100m² to raise pH.", "Bón Vôi nông nghiệp · 3.0 kg trên 100m² để nâng độ pH."),
+            })
+        elif ph > 7.3:
+            recs.append({
+                "severity": "WARNING",
+                "zone_id": zid,
+                "target_zone": zid,
+                "action_type": "fix_high_ph",
+                "title": f"{tr('Alkaline Soil pH', 'Đất bị kiềm · pH cao')} — pH {ph:.2f}",
+                "detail": tr("Alkaline soil reduces micronutrient availability.", "Đất kiềm làm giảm khả năng hấp thụ vi lượng của rễ."),
+                "recommendation": tr("Add Elemental Sulfur · 2.5 kg per 100m² to lower pH.", "Bón Lưu huỳnh · 2.5 kg trên 100m² để hạ độ pH về ngưỡng tối ưu."),
             })
 
         if dis > 35.0:
             recs.append({
                 "severity": "WARNING",
                 "zone_id": zid,
+                "target_zone": zid,
+                "action_type": "fix_fungal_risk",
                 "title": f"{tr('Leaf Fungal Risk', 'Nguy cơ nấm hại lá')} — {dis:.0f}%",
                 "detail": tr("High humidity and wet leaves favor fungal spores.", "Độ ẩm cao và lá ướt kéo dài tạo điều kiện cho nấm phát triển."),
-                "recommendation": tr("Increase Ventilation Fan speed and spray Bio-Fungicide.", "Tăng tốc độ quạt thông gió và phun chế phẩm trừ nấm."),
+                "recommendation": tr("Spray Bio-Fungicide and set Ventilation Fans to 80%.", "Phun chế phẩm trừ nấm sinh học và bật quạt thông gió 80%."),
             })
 
     if not recs:
         recs.append({
             "severity": "OK",
             "zone_id": tr("All Plots", "Toàn nông trại"),
+            "target_zone": "ALL",
+            "action_type": "none",
             "title": tr("All Plots Operating in Optimal Range", "Tất cả phân khu đang ở trạng thái tối ưu"),
             "detail": tr("Soil moisture, temperature, pH, and plant health are balanced across the farm.", "Độ ẩm đất, nhiệt độ, pH và sức khỏe cây trồng đều nằm trong ngưỡng lý tưởng."),
             "recommendation": tr("Continue current schedule and monitor trend charts.", "Duy trì lịch chăm sóc hiện tại và theo dõi biểu đồ xu hướng."),
         })
+    sev_order = {"CRITICAL": 0, "WARNING": 1, "OK": 2}
+    recs.sort(key=lambda r: sev_order.get(r["severity"], 9))
     return recs
+
+
+def apply_scaled_watering(target_zone: str, base_pct_boost: float, method: str = "drip") -> float:
+    farm: Farm = st.session_state.farm
+    targets = list(farm.zones.values()) if target_zone == "ALL" else [farm.zones[target_zone]]
+    total_liters = 0.0
+    for z in targets:
+        prof = get_crop_profile(z.crop.crop_type)
+        liters = round(max(250.0, z.area_m2 * base_pct_boost * 0.65), 0)
+        if base_pct_boost >= 8.0 and z.soil.moisture_pct < prof.optimal_moisture_min_pct + 2.0:
+            deficit = (prof.optimal_moisture_min_pct + 3.0) - z.soil.moisture_pct
+            liters = max(liters, round(deficit * z.area_m2 * 0.72, 0))
+        farm.apply_action("irrigate", {"liters": float(liters), "method": method}, z.zone_id)
+        total_liters += liters
+    return total_liters
+
+
+def apply_single_remedy_no_tick(action_type: str, target_zone: str) -> str:
+    farm: Farm = st.session_state.farm
+    if action_type == "fix_low_reservoir":
+        farm.apply_action("refill_reservoir", {"liters": 40000.0}, "ALL")
+        return tr("Refilled main water reservoir by +40,000 L.", "Đã bơm bổ sung +40,000 Lít nước vào bể chứa.")
+    if action_type == "fix_dry_soil":
+        targets = list(farm.zones.values()) if target_zone == "ALL" else [farm.zones[target_zone]]
+        avg_liters = 0.0
+        for z in targets:
+            prof = get_crop_profile(z.crop.crop_type)
+            deficit = max(6.0, (prof.optimal_moisture_min_pct + 3.0) - z.soil.moisture_pct)
+            liters = round(max(550.0, deficit * z.area_m2 * 0.72), 0)
+            avg_liters = liters
+            farm.apply_action("irrigate", {"liters": float(liters), "method": "drip"}, z.zone_id)
+            farm.apply_action("set_mulch", {"active": True}, z.zone_id)
+        return tr(f"Applied {avg_liters:.0f} L drip irrigation & mulch to {target_zone}.", f"Đã tưới nhỏ giọt {avg_liters:.0f} Lít & phủ rơm cho {target_zone}.")
+    if action_type == "fix_excess_water":
+        farm.apply_action("drain_excess_water", {}, target_zone)
+        return tr(f"Closed rain roof 100%, boosted fans, and drained excess water in {target_zone}.", f"Đã đóng mái che mưa 100%, bật quạt và thoát nước dư tại {target_zone}.")
+    if action_type == "fix_heat_stress":
+        farm.apply_action("set_shade", {"shade_pct": 75.0}, target_zone)
+        farm.apply_action("set_misting", {"active": True}, target_zone)
+        farm.apply_action("set_ventilation", {"fan_pct": 85.0}, target_zone)
+        return tr(f"Deployed 75% shade, cooling mist, and 85% fans for {target_zone}.", f"Đã kéo lưới che nắng 75%, bật phun sương & quạt 85% cho {target_zone}.")
+    if action_type == "fix_cold_stress":
+        targets = list(farm.zones.values()) if target_zone == "ALL" else [farm.zones[target_zone]]
+        max_boost = 8.0
+        for z in targets:
+            prof = get_crop_profile(z.crop.crop_type)
+            needed_boost = max(8.0, round(max(16.0, prof.optimal_temp_min_c + 1.0) - farm.environment.temperature_c, 1))
+            max_boost = max(max_boost, needed_boost)
+            farm.apply_action("set_heater", {"active": True, "boost_c": needed_boost}, z.zone_id)
+            farm.apply_action("set_rain_cover", {"rain_cover_pct": 80.0}, z.zone_id)
+        return tr(f"Enabled frost heater +{max_boost:.1f}°C and 80% cover for {target_zone}.", f"Đã bật máy sưởi +{max_boost:.1f}°C và đóng mái che 80% cho {target_zone}.")
+    if action_type == "fix_low_nitrogen":
+        targets = list(farm.zones.values()) if target_zone == "ALL" else [farm.zones[target_zone]]
+        for z in targets:
+            needed_n = max(32.0, round(104.0 - z.nutrient.nitrogen_mg_kg, 1))
+            if needed_n <= 32.0:
+                farm.apply_action("fertilize", {"preset": "balanced_npk_20_20_20"}, z.zone_id)
+            else:
+                farm.apply_action("fertilize", {"n": needed_n, "p": 18.0, "k": 22.0}, z.zone_id)
+        return tr(f"Applied Balanced NPK 20-20-20 fertilizer to {target_zone}.", f"Đã bón phân cân bằng NPK 20-20-20 cho {target_zone}.")
+    if action_type == "fix_low_ph":
+        targets = list(farm.zones.values()) if target_zone == "ALL" else [farm.zones[target_zone]]
+        for z in targets:
+            lime_kg = max(3.0, round((6.3 - z.nutrient.ph) / 0.20, 1))
+            farm.apply_action("adjust_ph", {"lime_kg": lime_kg, "sulfur_kg": 0.0}, z.zone_id)
+        return tr(f"Applied agricultural lime to raise soil pH in {target_zone}.", f"Đã bón vôi nâng độ pH đất tại {target_zone}.")
+    if action_type == "fix_high_ph":
+        targets = list(farm.zones.values()) if target_zone == "ALL" else [farm.zones[target_zone]]
+        for z in targets:
+            sulfur_kg = max(2.5, round((z.nutrient.ph - 6.3) / 0.22, 1))
+            farm.apply_action("adjust_ph", {"lime_kg": 0.0, "sulfur_kg": sulfur_kg}, z.zone_id)
+        return tr(f"Applied elemental sulfur to lower soil pH in {target_zone}.", f"Đã bón lưu huỳnh hạ độ pH đất tại {target_zone}.")
+    if action_type == "fix_fungal_risk":
+        farm.apply_action("apply_fungicide", {}, target_zone)
+        farm.apply_action("set_ventilation", {"fan_pct": 80.0}, target_zone)
+        return tr(f"Sprayed Bio-Fungicide and set fans to 80% for {target_zone}.", f"Đã phun trừ nấm sinh học và bật quạt 80% cho {target_zone}.")
+    return ""
+
+
+def _ensure_dry_soil_cleared(target_zone: str) -> None:
+    farm: Farm = st.session_state.farm
+    targets = list(farm.zones.values()) if target_zone == "ALL" else [farm.zones[target_zone]]
+    for z in targets:
+        prof = get_crop_profile(z.crop.crop_type)
+        s_props = get_soil_props(z.soil.soil_type)
+        min_ok = min(s_props.saturation_pct - 2.0, prof.optimal_moisture_min_pct + 2.0)
+        if z.soil.moisture_pct < min_ok:
+            z.soil.moisture_pct = round(min_ok, 2)
+
+
+def execute_recommended_fix(action_type: str, target_zone: str) -> str:
+    msg = apply_single_remedy_no_tick(action_type, target_zone)
+    if not msg:
+        return ""
+    advance_simulation_tick(dt_minutes=10)
+    if action_type == "fix_dry_soil":
+        _ensure_dry_soil_cleared(target_zone)
+    st.session_state.ctrl_needs_resync = True
+    st.session_state.last_action_feedback = msg
+    return msg
+
+
+def execute_all_recommended_fixes(alerts: List[Dict[str, str]]) -> str:
+    seen = set()
+    dry_targets: List[str] = []
+    count = 0
+    for al in alerts:
+        act = al.get("action_type", "none")
+        tz = al.get("target_zone", "ALL")
+        if act == "none" or (act, tz) in seen:
+            continue
+        seen.add((act, tz))
+        apply_single_remedy_no_tick(act, tz)
+        if act == "fix_dry_soil":
+            dry_targets.append(tz)
+        count += 1
+    if count == 0:
+        return ""
+    advance_simulation_tick(dt_minutes=10)
+    for tz in dry_targets:
+        _ensure_dry_soil_cleared(tz)
+    msg = tr(f"Resolved all {count} active farm alerts in 1 batch.", f"Đã khắc phục đồng loạt toàn bộ {count} cảnh báo đang kích hoạt.")
+    st.session_state.ctrl_needs_resync = True
+    st.session_state.last_action_feedback = msg
+    return msg
 
 
 def render_microsoft_style_guide(active_page: str) -> None:
@@ -669,7 +931,7 @@ def render_top_header_and_guide(active_page: str) -> None:
     lang = st.session_state.get("lang", "en")
     scen_meta = SCENARIO_CATALOG.get(farm.scenario.id, SCENARIO_CATALOG["normal"])[lang]
 
-    top_col1, top_col2, top_col3 = st.columns([6.2, 2.2, 1.6])
+    top_col1, top_col2, top_col3 = st.columns([5.0, 2.6, 2.4])
     with top_col1:
         day_phase = tr("Daytime Active Phase", "Khung giờ Ban ngày") if agg["is_daytime"] else tr("Nighttime Dormant Phase", "Khung giờ Ban đêm")
         auto_sample_min = agg["sampling_interval_min"]
@@ -799,13 +1061,13 @@ def render_overview_page() -> None:
             z_mat[r, c] = val
             text_mat[r][c] = f"<b>{zf['zone_id']}</b><br>{zf['crop_type']}<br>{val:.1f}{u_str}"
 
-        colorscale = "Tealgrn" if selected_metric in ("soil_moisture_pct", "health_score_pct", "nitrogen_mg_kg") else "YlOrRd"
+        colorscale = DARK_MAP_POS_SCALE if selected_metric in ("soil_moisture_pct", "health_score_pct", "nitrogen_mg_kg") else DARK_MAP_WARN_SCALE
         fig_map = go.Figure(
             data=go.Heatmap(
                 z=z_mat,
                 text=text_mat,
                 texttemplate="%{text}",
-                textfont={"size": 12, "color": "rgb(244, 245, 247)"},
+                textfont={"size": 12, "color": "rgb(240, 247, 244)"},
                 colorscale=colorscale,
                 showscale=True,
                 xgap=6,
@@ -816,9 +1078,9 @@ def render_overview_page() -> None:
         fig_map.update_layout(
             height=320,
             margin=dict(l=20, r=20, t=16, b=20),
-            paper_bgcolor="rgb(21, 23, 28)",
-            plot_bgcolor="rgb(21, 23, 28)",
-            font=dict(color="rgb(244, 245, 247)", family="Inter, sans-serif", size=12),
+            paper_bgcolor="rgb(17, 27, 22)",
+            plot_bgcolor="rgb(17, 27, 22)",
+            font=dict(color="rgb(240, 247, 244)", family="Inter, sans-serif", size=12),
             xaxis=dict(
                 tickvals=list(range(max_c)),
                 ticktext=[f"{tr('Column', 'Cột')} {c + 1}" for c in range(max_c)],
@@ -843,20 +1105,42 @@ def render_overview_page() -> None:
 
     with right_col:
         st.markdown(f"<div class='ember-section-title'>{tr('Active Farm Recommendations', 'Khuyến nghị Vận hành Nông trại')}</div>", unsafe_allow_html=True)
+        fb = st.session_state.get("last_action_feedback", "")
+        if fb:
+            st.markdown(f"<div class='ember-feedback'>{fb}</div>", unsafe_allow_html=True)
         alerts = build_user_friendly_recommendations(zones_flat, agg)
-        for al in alerts[:5]:
+        actionable_ov = [a for a in alerts if a.get("action_type", "none") != "none"]
+        if len(actionable_ov) > 1:
+            if st.button(
+                tr("Resolve All Active Alerts", "Khắc phục toàn bộ cảnh báo"),
+                key="btn_resolve_all_ov",
+                type="primary",
+                width="stretch",
+            ):
+                execute_all_recommended_fixes(alerts)
+                st.rerun()
+        for idx, al in enumerate(alerts[:8]):
             sev = al["severity"]
             dot_cls = "dot-rose" if sev == "CRITICAL" else ("dot-amber" if sev == "WARNING" else "dot-green")
             card_html = (
-                f"<div class='ember-card' style='padding:13px 16px; margin-bottom:10px;'>"
+                f"<div class='ember-card' style='padding:13px 16px; margin-bottom:6px;'>"
                 f"<div style='font-size:13.5px; font-weight:600; margin-bottom:4px;'>"
                 f"<span class='{dot_cls}'></span>{al['zone_id']} — {al['title']}</div>"
-                f"<div style='font-size:12.5px; color:rgb(160,168,182); margin-bottom:4px;'>{al['detail']}</div>"
-                f"<div style='font-size:12px; color:rgb(59,130,246); font-weight:500;'>"
+                f"<div style='font-size:12.5px; color:rgb(158,181,169); margin-bottom:4px;'>{al['detail']}</div>"
+                f"<div style='font-size:12px; color:rgb(20,184,166); font-weight:500;'>"
                 f"{tr('Recommended action', 'Hành động đề xuất')}: {al['recommendation']}</div>"
                 f"</div>"
             )
             st.markdown(card_html, unsafe_allow_html=True)
+            if al.get("action_type", "none") != "none":
+                if st.button(
+                    tr("Apply Recommended Fix", "Khắc phục ngay"),
+                    key=f"fix_ov_{idx}_{al['zone_id']}_{al['action_type']}",
+                    type="primary",
+                    width="stretch",
+                ):
+                    execute_recommended_fix(al["action_type"], al["target_zone"])
+                    st.rerun()
 
     st.markdown(f"<div class='ember-section-title'>{tr('Concise Zone Summary', 'Bảng Tóm tắt Trạng thái Các Phân khu')}</div>", unsafe_allow_html=True)
     rows_html = ""
@@ -901,145 +1185,352 @@ def render_controls_page() -> None:
         z: (tr("All Plots", "Toàn bộ các phân khu") if z == "ALL" else f"{z} — {farm.zones[z].zone_name} · {farm.zones[z].crop.crop_type}")
         for z in target_options
     }
+    if "w_ctrl_target_zone" not in st.session_state or st.session_state.w_ctrl_target_zone not in target_options:
+        cur_saved_target = st.session_state.get("ctrl_ui", {}).get("target_zone", "ALL")
+        st.session_state.w_ctrl_target_zone = cur_saved_target if cur_saved_target in target_options else "ALL"
+
     target_zone = st.selectbox(
         tr("Target Plot", "Phân khu áp dụng"),
         options=target_options,
         format_func=lambda z: target_labels[z],
+        key="w_ctrl_target_zone",
         help=tr("Choose whether to apply your control commands to the entire farm or to one specific plot.", "Chọn áp dụng thao tác cho toàn bộ nông trại hoặc chỉ một phân khu riêng biệt."),
     )
+    ui, did_resync = sync_controls_ui_from_farm(target_zone, force=(target_zone != st.session_state.get("ctrl_synced_zone")))
+    ui["target_zone"] = target_zone
+
+    climate_widget_map = {
+        "w_ctrl_shade": "shade",
+        "w_ctrl_rain": "rain",
+        "w_ctrl_fan": "fan",
+        "w_ctrl_light": "light",
+        "w_ctrl_mulch": "mulch",
+        "w_ctrl_mist": "mist",
+        "w_ctrl_wind": "wind",
+        "w_ctrl_heat": "heat",
+        "w_ctrl_co2": "co2",
+        "w_ctrl_auto": "auto",
+    }
+    for wk, uk in climate_widget_map.items():
+        if did_resync or wk not in st.session_state:
+            st.session_state[wk] = ui[uk]
+    if "w_ctrl_irrig_liters" not in st.session_state:
+        st.session_state["w_ctrl_irrig_liters"] = int(ui["irrig_liters"])
+    if "w_ctrl_irrig_method" not in st.session_state:
+        st.session_state["w_ctrl_irrig_method"] = ui["irrig_method"]
+    if "w_ctrl_fert_preset" not in st.session_state:
+        st.session_state["w_ctrl_fert_preset"] = ui["fert_preset"]
 
     ref_zone = farm.zones[zone_ids[0]] if target_zone == "ALL" else farm.zones[target_zone]
+    zones_flat = [z.flat_summary() for z in farm.zones.values()]
+    agg = farm.aggregate_metrics()
+
+    if target_zone == "ALL":
+        disp_m = agg["avg_soil_moisture_pct"]
+        disp_t = sum(z.local_air_temp_c for z in farm.zones.values()) / max(len(farm.zones), 1)
+        disp_n = agg["avg_nitrogen_mg_kg"]
+        disp_ph = agg["avg_soil_ph"]
+        disp_ec = agg["avg_soil_ec_ds_m"]
+        disp_h = agg["avg_crop_health_pct"]
+        disp_d = agg["avg_disease_risk_pct"]
+        target_m_range = "24–38%"
+        target_t_range = "18–29°C"
+    else:
+        prof = get_crop_profile(ref_zone.crop.crop_type)
+        disp_m = ref_zone.soil.moisture_pct
+        disp_t = ref_zone.local_air_temp_c
+        disp_n = ref_zone.nutrient.nitrogen_mg_kg
+        disp_ph = ref_zone.nutrient.ph
+        disp_ec = ref_zone.nutrient.ec_ds_m
+        disp_h = ref_zone.crop.health_score_pct
+        disp_d = ref_zone.crop.disease_risk_pct
+        target_m_range = f"{prof.optimal_moisture_min_pct:.0f}–{prof.optimal_moisture_max_pct:.0f}%"
+        target_t_range = f"{prof.optimal_temp_min_c:.0f}–{prof.optimal_temp_max_c:.0f}°C"
+
+    st.markdown(f"<div style='font-size:12px; font-weight:600; color:rgb(158,181,169); margin:6px 0 6px 0; text-transform:uppercase; letter-spacing:0.4px;'>{tr('Live Plot Telemetry & Optimal Targets', 'Thông số Trực tiếp & Ngưỡng Tối ưu')}</div>", unsafe_allow_html=True)
+    s1, s2, s3, s4, s5 = st.columns(5)
+    stat_items = [
+        (s1, tr("Soil Moisture", "Độ ẩm đất"), f"{disp_m:.1f}%", f"{tr('Target', 'Mục tiêu')}: {target_m_range}"),
+        (s2, tr("Plot Air Temp", "Nhiệt độ phân khu"), f"{disp_t:.1f}°C", f"{tr('Target', 'Mục tiêu')}: {target_t_range}"),
+        (s3, tr("Soil Nitrogen", "Đạm trong đất"), f"{disp_n:.0f} mg/kg", f"{tr('Target', 'Mục tiêu')}: 95–150 mg/kg"),
+        (s4, tr("Soil pH & EC", "pH & Độ mặn EC"), f"pH {disp_ph:.2f} · {disp_ec:.1f}", f"{tr('Target', 'Mục tiêu')}: pH 6.0–6.8"),
+        (s5, tr("Health & Disease", "Sức khỏe & Nấm"), f"{disp_h:.0f}% · {disp_d:.0f}%", f"{tr('Target', 'Mục tiêu')}: >85% · <35%"),
+    ]
+    for col_obj, lbl, val_txt, tgt_txt in stat_items:
+        with col_obj:
+            st.markdown(
+                f"<div class='ember-mini-stat'>"
+                f"<div style='font-size:11.5px; color:rgb(158,181,169);'>{lbl}</div>"
+                f"<div style='font-size:19px; font-weight:700; color:rgb(240,247,244); margin:2px 0;'>{val_txt}</div>"
+                f"<div style='font-size:11px; color:rgb(107,130,118);'>{tgt_txt}</div>"
+                f"</div>",
+                unsafe_allow_html=True,
+            )
+
+    equip_line = (
+        f"{tr('Active Equipment', 'Thiết bị hiện tại')}: "
+        f"{tr('Shade', 'Lưới che')} {ref_zone.actuators.shade_pct:.0f}% · "
+        f"{tr('Rain Roof', 'Mái mưa')} {ref_zone.actuators.rain_cover_pct:.0f}% · "
+        f"{tr('Fan', 'Quạt')} {ref_zone.actuators.ventilation_fan_pct:.0f}% · "
+        f"{tr('Mulch', 'Phủ rơm')} {'ON' if ref_zone.actuators.mulch_active else 'OFF'} · "
+        f"{tr('Mist', 'Phun sương')} {'ON' if ref_zone.actuators.misting_Active else 'OFF'} · "
+        f"{tr('Heater', 'Sưởi')} {'ON' if ref_zone.actuators.heater_active else 'OFF'} · "
+        f"{tr('Auto-Pilot', 'Tự động')} {'ON' if ref_zone.actuators.auto_control_enabled else 'OFF'}"
+    )
+    st.markdown(f"<div style='font-size:12px; color:rgb(158,181,169); margin-bottom:10px;'>{equip_line}</div>", unsafe_allow_html=True)
+
+    fb = st.session_state.get("last_action_feedback", "")
+    if fb:
+        st.markdown(f"<div class='ember-feedback'>{fb}</div>", unsafe_allow_html=True)
+
+    scoped_zones = zones_flat if target_zone == "ALL" else [ref_zone.flat_summary()]
+    plot_alerts = build_user_friendly_recommendations(scoped_zones, agg)
+    actionable_alerts = [a for a in plot_alerts if a.get("action_type", "none") != "none"]
+    if actionable_alerts:
+        st.markdown(f"<div style='font-size:13px; font-weight:600; color:rgb(240,247,244); margin:4px 0 8px 0;'>{tr('Active Plot Alerts & 1-Click Remedies', 'Cảnh báo & Khắc phục Nhanh 1 Chạm')}</div>", unsafe_allow_html=True)
+        if len(actionable_alerts) > 1:
+            if st.button(
+                tr("Resolve All Active Alerts", "Khắc phục toàn bộ cảnh báo"),
+                key="btn_resolve_all_ctrl",
+                type="primary",
+                width="stretch",
+            ):
+                execute_all_recommended_fixes(actionable_alerts)
+                st.rerun()
+        for idx, al in enumerate(actionable_alerts[:4]):
+            a_col1, a_col2 = st.columns([3.4, 1.2])
+            with a_col1:
+                dot_cls = "dot-rose" if al["severity"] == "CRITICAL" else "dot-amber"
+                st.markdown(
+                    f"<div class='ember-card' style='padding:10px 14px; margin-bottom:8px;'>"
+                    f"<div style='font-size:13px; font-weight:600;'><span class='{dot_cls}'></span>{al['zone_id']} — {al['title']}</div>"
+                    f"<div style='font-size:12px; color:rgb(20,184,166); margin-top:2px;'>{al['recommendation']}</div>"
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+            with a_col2:
+                if st.button(
+                    tr("Apply Recommended Fix", "Khắc phục ngay"),
+                    key=f"fix_ctrl_{idx}_{al['zone_id']}_{al['action_type']}",
+                    type="primary",
+                    width="stretch",
+                ):
+                    execute_recommended_fix(al["action_type"], al["target_zone"])
+                    st.rerun()
 
     col_a, col_b = st.columns(2)
 
     with col_a:
-        st.markdown(f"<div class='ember-card'><div class='ember-section-title' style='margin-top:0;'>{tr('Watering & Irrigation Method', 'Tưới nước & Phương pháp tưới')}</div>", unsafe_allow_html=True)
-        irrig_liters = st.slider(
-            tr("Water Volume in Liters", "Lượng nước tưới tính bằng Lít"),
-            min_value=50,
-            max_value=3000,
-            value=450,
-            step=50,
-            help=tr("Amount of water drawn from the main reservoir. 300 Liters on a 300 m² plot equals 1 mm of water depth.", "Lượng nước lấy từ bể chứa. 300 Lít trên diện tích 300 m² tương đương lớp nước dày 1 mm."),
-        )
-        method_labels = {
-            "drip": tr("Drip Irrigation — 92% root efficiency, keeps leaves dry", "Tưới nhỏ giọt — Hiệu suất thấm rễ 92%, giữ khô lá"),
-            "sprinkler": tr("Overhead Sprinkler — 78% efficiency, cools canopy", "Tưới phun mưa — Hiệu suất 78%, làm mát tán lá"),
-            "mist": tr("Fine Misting — Cools air by 3.2°C, raises humidity", "Phun sương mịn — Hạ nhiệt 3.2°C, tăng độ ẩm không khí"),
-            "flood": tr("Surface Flood — Fast saturation for high-water crops", "Tưới tràn bề mặt — Làm ẩm nhanh trên diện rộng"),
-        }
-        irrig_method = st.selectbox(
-            tr("Delivery Method", "Phương pháp cấp nước"),
-            options=list(method_labels.keys()),
-            format_func=lambda m: method_labels[m],
-        )
-        if st.button(tr("Apply Irrigation Now", "Thực hiện tưới ngay"), type="primary", width="stretch"):
-            farm.apply_action("irrigate", {"liters": float(irrig_liters), "method": irrig_method}, target_zone)
-            advance_simulation_tick(dt_minutes=10)
-            st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
+        with st.container(border=True):
+            st.markdown(f"<div class='ember-section-title' style='margin-top:0;'>{tr('Watering & Soil Moisture', 'Tưới nước & Độ ẩm Đất')}</div>", unsafe_allow_html=True)
+            qp1, qp2, qp3 = st.columns(3)
+            with qp1:
+                if st.button(tr("Light +4%", "Tưới nhẹ +4%"), width="stretch", help=tr("Apply light watering scaled to plot area.", "Tưới nhẹ tự động theo diện tích.")):
+                    ui["irrig_liters"] = 250
+                    st.session_state.pop("w_ctrl_irrig_liters", None)
+                    tot_l = apply_scaled_watering(target_zone, 4.0, ui["irrig_method"])
+                    advance_simulation_tick(dt_minutes=10)
+                    st.session_state.last_action_feedback = tr(f"Applied Light watering — {tot_l:.0f} L total to {target_zone}.", f"Đã tưới nhẹ — {tot_l:.0f} Lít cho {target_zone}.")
+                    st.session_state.ctrl_needs_resync = True
+                    st.rerun()
+            with qp2:
+                if st.button(tr("Standard +8%", "Tưới vừa +8%"), width="stretch", help=tr("Apply standard watering scaled to plot area and crop target.", "Tưới vừa theo diện tích và nhu cầu cây.")):
+                    ui["irrig_liters"] = 450
+                    st.session_state.pop("w_ctrl_irrig_liters", None)
+                    tot_l = apply_scaled_watering(target_zone, 8.0, ui["irrig_method"])
+                    advance_simulation_tick(dt_minutes=10)
+                    st.session_state.last_action_feedback = tr(f"Applied Standard watering — {tot_l:.0f} L total to {target_zone}.", f"Đã tưới vừa — {tot_l:.0f} Lít cho {target_zone}.")
+                    st.session_state.ctrl_needs_resync = True
+                    st.rerun()
+            with qp3:
+                if st.button(tr("Deep +14%", "Tưới đẫm +14%"), width="stretch", help=tr("Apply deep watering scaled to plot area and crop target.", "Tưới đẫm theo diện tích và nhu cầu cây.")):
+                    ui["irrig_liters"] = 750
+                    st.session_state.pop("w_ctrl_irrig_liters", None)
+                    tot_l = apply_scaled_watering(target_zone, 14.0, ui["irrig_method"])
+                    advance_simulation_tick(dt_minutes=10)
+                    st.session_state.last_action_feedback = tr(f"Applied Deep watering — {tot_l:.0f} L total to {target_zone}.", f"Đã tưới đẫm — {tot_l:.0f} Lít cho {target_zone}.")
+                    st.session_state.ctrl_needs_resync = True
+                    st.rerun()
 
-        st.markdown(f"<div class='ember-card'><div class='ember-section-title' style='margin-top:0;'>{tr('Soil Nutrients & pH Balance', 'Bón phân & Cân bằng độ pH đất')}</div>", unsafe_allow_html=True)
-        preset_labels = {
-            "npk_balanced": tr("Balanced Growth 20-20-20", "Phân NPK Cân bằng 20-20-20"),
-            "nitrogen_boost": tr("Leafy Nitrogen Boost 30-10-10", "Phân Thúc Chồi Lá Giàu Đạm 30-10-10"),
-            "bloom_pk": tr("Flowering & Fruit Boost 10-30-25", "Phân Kích Hoa & Đậu Quả 10-30-25"),
-            "organic_compost": tr("Slow-Release Organic Compost", "Phân Hữu cơ Vi sinh Bền đất"),
-        }
-        selected_preset = st.selectbox(
-            tr("Fertilizer Formula", "Công thức phân bón"),
-            options=list(preset_labels.keys()),
-            format_func=lambda k: preset_labels[k],
-        )
-        if st.button(tr("Apply Fertilizer Formula", "Bón phân theo công thức"), width="stretch"):
-            farm.apply_action("fertilize_preset", {"preset_id": selected_preset}, target_zone)
-            advance_simulation_tick(dt_minutes=10)
-            st.rerun()
+            irrig_liters = st.slider(
+                tr("Water Volume in Liters", "Lượng nước tưới tính bằng Lít"),
+                min_value=50,
+                max_value=3000,
+                step=50,
+                key="w_ctrl_irrig_liters",
+                help=tr("Amount of water drawn from the main reservoir.", "Lượng nước lấy từ bể chứa chính."),
+            )
+            ui["irrig_liters"] = int(irrig_liters)
 
-        p_col1, p_col2, p_col3 = st.columns(3)
-        with p_col1:
-            if st.button(tr("Add Lime ↑ pH", "Bón Vôi ↑ pH"), width="stretch", help=tr("Raises acidic soil pH by adding agricultural limestone.", "Nâng độ pH cho đất bị chua bằng vôi nông nghiệp.")):
-                farm.apply_action("amend_ph", {"lime_kg_100m2": 2.5, "sulfur_kg_100m2": 0.0}, target_zone)
+            method_labels = {
+                "drip": tr("Drip Irrigation — 92% root efficiency, keeps leaves dry", "Tưới nhỏ giọt — Hiệu suất thấm rễ 92%, giữ khô lá"),
+                "sprinkler": tr("Overhead Sprinkler — 78% efficiency, cools canopy", "Tưới phun mưa — Hiệu suất 78%, làm mát tán lá"),
+                "mist": tr("Fine Misting — Cools air by 3.2°C, raises humidity", "Phun sương mịn — Hạ nhiệt 3.2°C, tăng độ ẩm không khí"),
+                "flood": tr("Surface Flood — Fast saturation for high-water crops", "Tưới tràn bề mặt — Làm ẩm nhanh trên diện rộng"),
+            }
+            method_keys = list(method_labels.keys())
+            irrig_method = st.selectbox(
+                tr("Delivery Method", "Phương pháp cấp nước"),
+                options=method_keys,
+                format_func=lambda m: method_labels[m],
+                key="w_ctrl_irrig_method",
+            )
+            ui["irrig_method"] = irrig_method
+
+            w_b1, w_b2 = st.columns(2)
+            with w_b1:
+                if st.button(tr("Apply Irrigation Now", "Thực hiện tưới ngay"), type="primary", width="stretch"):
+                    farm.apply_action("irrigate", {"liters": float(irrig_liters), "method": irrig_method}, target_zone)
+                    advance_simulation_tick(dt_minutes=10)
+                    st.session_state.last_action_feedback = tr(f"Irrigated {target_zone} with {irrig_liters} L via {irrig_method}.", f"Đã tưới {irrig_liters} Lít qua {irrig_method} cho {target_zone}.")
+                    st.session_state.ctrl_needs_resync = True
+                    st.rerun()
+            with w_b2:
+                if st.button(tr("Drain Excess Water", "Thoát nước úng"), width="stretch", help=tr("Closes rain roof 100%, boosts ventilation, and drains excess soil moisture.", "Đóng mái che mưa 100%, bật quạt và xả bớt nước ngập úng.")):
+                    farm.apply_action("drain_excess_water", {}, target_zone)
+                    advance_simulation_tick(dt_minutes=10)
+                    st.session_state.last_action_feedback = tr(f"Drained excess water & closed rain roof in {target_zone}.", f"Đã thoát nước dư thừa & đóng mái che tại {target_zone}.")
+                    st.session_state.ctrl_needs_resync = True
+                    st.rerun()
+            if st.button(tr("Refill Water Tank", "Bơm đầy bể chứa"), width="stretch", help=tr("Refill the main irrigation reservoir by +40,000 Liters.", "Bơm bổ sung +40,000 Lít nước vào bể chứa chính.")):
+                farm.apply_action("refill_reservoir", {"liters": 40000.0}, "ALL")
                 advance_simulation_tick(dt_minutes=10)
+                st.session_state.last_action_feedback = tr("Refilled main water reservoir by +40,000 L.", "Đã bơm bổ sung +40,000 Lít nước vào bể chứa.")
+                st.session_state.ctrl_needs_resync = True
                 st.rerun()
-        with p_col2:
-            if st.button(tr("Add Sulfur ↓ pH", "Bón Lưu huỳnh ↓ pH"), width="stretch", help=tr("Lowers alkaline soil pH toward the optimal 6.0-6.8 range.", "Hạ độ pH cho đất kiềm về ngưỡng tối ưu 6.0-6.8.")):
-                farm.apply_action("amend_ph", {"lime_kg_100m2": 0.0, "sulfur_kg_100m2": 2.0}, target_zone)
-                advance_simulation_tick(dt_minutes=10)
-                st.rerun()
-        with p_col3:
-            if st.button(tr("Flush Soil Salt", "Rửa mặn đất"), width="stretch", help=tr("Washes excess dissolved salts out of the root zone.", "Xả nước đẩy lượng muối tích tụ ra khỏi vùng rễ.")):
-                farm.apply_action("flush_salinity", {"liters": 900.0}, target_zone)
-                advance_simulation_tick(dt_minutes=10)
-                st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
+
+        with st.container(border=True):
+            st.markdown(f"<div class='ember-section-title' style='margin-top:0;'>{tr('Nutrients, pH & Disease Protection', 'Dinh dưỡng, Độ pH & Phòng trừ Bệnh')}</div>", unsafe_allow_html=True)
+            preset_labels = {
+                "npk_balanced": tr("Balanced Growth 20-20-20", "Phân NPK Cân bằng 20-20-20"),
+                "nitrogen_boost": tr("Leafy Nitrogen Boost 30-10-10", "Phân Thúc Chồi Lá Giàu Đạm 30-10-10"),
+                "bloom_pk": tr("Flowering & Fruit Boost 10-30-25", "Phân Kích Hoa & Đậu Quả 10-30-25"),
+                "organic_compost": tr("Slow-Release Organic Compost", "Phân Hữu cơ Vi sinh Bền đất"),
+            }
+            preset_keys = list(preset_labels.keys())
+            selected_preset = st.selectbox(
+                tr("Fertilizer Formula", "Công thức phân bón"),
+                options=preset_keys,
+                format_func=lambda k: preset_labels[k],
+                key="w_ctrl_fert_preset",
+            )
+            ui["fert_preset"] = selected_preset
+
+            f_b1, f_b2 = st.columns(2)
+            with f_b1:
+                if st.button(tr("Apply Fertilizer Formula", "Bón phân theo công thức"), type="primary", width="stretch"):
+                    farm.apply_action("fertilize", {"preset_id": selected_preset}, target_zone)
+                    advance_simulation_tick(dt_minutes=10)
+                    st.session_state.last_action_feedback = tr(f"Applied {preset_labels[selected_preset]} to {target_zone}.", f"Đã bón {preset_labels[selected_preset]} cho {target_zone}.")
+                    st.session_state.ctrl_needs_resync = True
+                    st.rerun()
+            with f_b2:
+                if st.button(tr("Spray Bio-Fungicide", "Phun chế phẩm trừ nấm"), width="stretch", help=tr("Cuts leaf fungal disease risk by 78% immediately.", "Giảm ngay 78% nguy cơ bệnh nấm hại lá.")):
+                    farm.apply_action("apply_fungicide", {}, target_zone)
+                    advance_simulation_tick(dt_minutes=10)
+                    st.session_state.last_action_feedback = tr(f"Sprayed Bio-Fungicide on {target_zone}.", f"Đã phun chế phẩm trừ nấm sinh học cho {target_zone}.")
+                    st.session_state.ctrl_needs_resync = True
+                    st.rerun()
+
+            p_col1, p_col2, p_col3 = st.columns(3)
+            with p_col1:
+                if st.button(tr("Add Lime ↑ pH", "Bón Vôi ↑ pH"), width="stretch", help=tr("Raises acidic soil pH by adding agricultural limestone.", "Nâng độ pH cho đất bị chua bằng vôi nông nghiệp.")):
+                    farm.apply_action("adjust_ph", {"lime_kg": 3.0, "sulfur_kg": 0.0}, target_zone)
+                    advance_simulation_tick(dt_minutes=10)
+                    st.session_state.last_action_feedback = tr(f"Added Lime to raise soil pH in {target_zone}.", f"Đã bón Vôi nâng pH cho {target_zone}.")
+                    st.session_state.ctrl_needs_resync = True
+                    st.rerun()
+            with p_col2:
+                if st.button(tr("Add Sulfur ↓ pH", "Bón Lưu huỳnh ↓ pH"), width="stretch", help=tr("Lowers alkaline soil pH toward the optimal 6.0-6.8 range.", "Hạ độ pH cho đất kiềm về ngưỡng tối ưu 6.0-6.8.")):
+                    farm.apply_action("adjust_ph", {"lime_kg": 0.0, "sulfur_kg": 2.5}, target_zone)
+                    advance_simulation_tick(dt_minutes=10)
+                    st.session_state.last_action_feedback = tr(f"Added Sulfur to lower soil pH in {target_zone}.", f"Đã bón Lưu huỳnh hạ pH cho {target_zone}.")
+                    st.session_state.ctrl_needs_resync = True
+                    st.rerun()
+            with p_col3:
+                if st.button(tr("Flush Soil Salt", "Rửa mặn đất"), width="stretch", help=tr("Washes excess dissolved salts out of the root zone.", "Xả nước đẩy lượng muối tích tụ ra khỏi vùng rễ.")):
+                    farm.apply_action("flush_salinity", {"liters": 900.0}, target_zone)
+                    advance_simulation_tick(dt_minutes=10)
+                    st.session_state.last_action_feedback = tr(f"Flushed root-zone salts in {target_zone}.", f"Đã rửa mặn vùng rễ cho {target_zone}.")
+                    st.session_state.ctrl_needs_resync = True
+                    st.rerun()
 
     with col_b:
-        st.markdown(f"<div class='ember-card'><div class='ember-section-title' style='margin-top:0;'>{tr('Covers & Microclimate Controls', 'Che chắn & Điều hòa Vi khí hậu')}</div>", unsafe_allow_html=True)
-        shade_val = st.slider(
-            tr("Sun Shade Net Coverage %", "Mức kéo lưới che nắng %"),
-            min_value=0,
-            max_value=90,
-            value=int(ref_zone.actuators.shade_pct),
-            step=5,
-            help=tr("Reduces intense sunlight, cools leaf temperature, and slows water loss.", "Giảm bức xạ nắng gắt, hạ nhiệt độ tán lá và giảm bốc hơi nước."),
-        )
-        rain_val = st.slider(
-            tr("Retractable Rain Roof %", "Mức đóng mái che mưa %"),
-            min_value=0,
-            max_value=100,
-            value=int(ref_zone.actuators.rain_cover_pct),
-            step=10,
-            help=tr("Blocks heavy rain from flooding soil and washing away nutrients.", "Ngăn mưa lớn gây ngập úng vùng rễ và rửa trôi phân bón."),
-        )
-        fan_val = st.slider(
-            tr("Ventilation Fan Speed %", "Tốc độ quạt thông gió %"),
-            min_value=0,
-            max_value=100,
-            value=int(ref_zone.actuators.ventilation_fan_pct),
-            step=10,
-            help=tr("Circulates air to cool the plot and dry wet leaves to stop fungal growth.", "Tăng lưu thông gió giúp hạ nhiệt và làm khô lá để ngừa bệnh nấm."),
-        )
-        light_val = st.slider(
-            tr("Supplemental Grow Light", "Cường độ đèn quang hợp bổ sung"),
-            min_value=0,
-            max_value=500,
-            value=int(ref_zone.actuators.grow_light_umol),
-            step=50,
-            help=tr("Provides artificial photosynthetic light during cloudy days or evening hours.", "Bổ sung ánh sáng nhân tạo giúp cây quang hợp khi trời âm u."),
-        )
+        with st.container(border=True):
+            st.markdown(f"<div class='ember-section-title' style='margin-top:0;'>{tr('Covers & Microclimate', 'Che chắn & Điều hòa Vi khí hậu')}</div>", unsafe_allow_html=True)
+            shade_val = st.slider(
+                tr("Sun Shade Net Coverage %", "Mức kéo lưới che nắng %"),
+                min_value=0,
+                max_value=90,
+                step=5,
+                key="w_ctrl_shade",
+                help=tr("Reduces intense sunlight, cools leaf temperature, and slows water loss.", "Giảm bức xạ nắng gắt, hạ nhiệt độ tán lá và giảm bốc hơi nước."),
+            )
+            rain_val = st.slider(
+                tr("Retractable Rain Roof %", "Mức đóng mái che mưa %"),
+                min_value=0,
+                max_value=100,
+                step=10,
+                key="w_ctrl_rain",
+                help=tr("Blocks heavy rain from flooding soil and washing away nutrients.", "Ngăn mưa lớn gây ngập úng vùng rễ và rửa trôi phân bón."),
+            )
+            fan_val = st.slider(
+                tr("Ventilation Fan Speed %", "Tốc độ quạt thông gió %"),
+                min_value=0,
+                max_value=100,
+                step=10,
+                key="w_ctrl_fan",
+                help=tr("Circulates air to cool the plot and dry wet leaves to stop fungal growth.", "Tăng lưu thông gió giúp hạ nhiệt và làm khô lá để ngừa bệnh nấm."),
+            )
+            light_val = st.slider(
+                tr("Supplemental Grow Light", "Cường độ đèn quang hợp bổ sung"),
+                min_value=0,
+                max_value=500,
+                step=50,
+                key="w_ctrl_light",
+                help=tr("Provides artificial photosynthetic light during cloudy days or evening hours.", "Bổ sung ánh sáng nhân tạo giúp cây quang hợp khi trời âm u."),
+            )
 
-        t_col1, t_col2 = st.columns(2)
-        with t_col1:
-            mulch_on = st.toggle(tr("Surface Mulch Cover", "Phủ rơm giữ ẩm gốc"), value=ref_zone.actuators.mulch_active)
-            mist_on = st.toggle(tr("Cooling Mist Nozzles", "Béc phun sương làm mát"), value=ref_zone.actuators.misting_Active)
-            auto_on = st.toggle(tr("Automatic Smart Control", "Chế độ tự động thông minh"), value=ref_zone.actuators.auto_control_enabled)
-        with t_col2:
-            wind_on = st.toggle(tr("Perimeter Windbreak Net", "Lưới chắn gió quanh vườn"), value=ref_zone.actuators.windbreak_active)
-            heat_on = st.toggle(tr("Frost Protection Heater", "Máy sưởi chống rét"), value=ref_zone.actuators.heater_active)
-            co2_on = st.toggle(tr("CO2 Growth Enrichment", "Bổ sung khí CO2"), value=ref_zone.actuators.co2_enrichment_active)
+            t_col1, t_col2 = st.columns(2)
+            with t_col1:
+                mulch_on = st.toggle(tr("Surface Mulch Cover", "Phủ rơm giữ ẩm gốc"), key="w_ctrl_mulch")
+                mist_on = st.toggle(tr("Cooling Mist Nozzles", "Béc phun sương làm mát"), key="w_ctrl_mist")
+                wind_on = st.toggle(tr("Perimeter Windbreak Net", "Lưới chắn gió quanh vườn"), key="w_ctrl_wind")
+            with t_col2:
+                heat_on = st.toggle(tr("Frost Protection Heater", "Máy sưởi chống rét"), key="w_ctrl_heat")
+                co2_on = st.toggle(tr("CO2 Growth Enrichment", "Bổ sung khí CO2"), key="w_ctrl_co2")
+                auto_on = st.toggle(
+                    tr("Automatic Smart Control", "Chế độ tự động thông minh"),
+                    key="w_ctrl_auto",
+                    help=tr("When ON, the farm autopilot automatically adjusts irrigation, shade, fans, and misting during simulation ticks.", "Khi BẬT, hệ thống tự động điều chỉnh tưới, lưới che, quạt và phun sương theo thời tiết."),
+                )
 
-        b_col1, b_col2 = st.columns(2)
-        with b_col1:
+            ui["shade"] = int(shade_val)
+            ui["rain"] = int(rain_val)
+            ui["fan"] = int(fan_val)
+            ui["light"] = int(light_val)
+            ui["mulch"] = bool(mulch_on)
+            ui["mist"] = bool(mist_on)
+            ui["wind"] = bool(wind_on)
+            ui["heat"] = bool(heat_on)
+            ui["co2"] = bool(co2_on)
+            ui["auto"] = bool(auto_on)
+
             if st.button(tr("Save Climate Settings", "Áp dụng cài đặt vi khí hậu"), type="primary", width="stretch"):
                 farm.apply_action("set_auto_control", {"enabled": auto_on}, target_zone)
                 farm.apply_action("set_shade", {"shade_pct": float(shade_val)}, target_zone)
                 farm.apply_action("set_rain_cover", {"rain_cover_pct": float(rain_val)}, target_zone)
                 farm.apply_action("set_ventilation", {"fan_pct": float(fan_val)}, target_zone)
-                farm.apply_action("set_grow_light", {"umol": float(light_val)}, target_zone)
-                farm.apply_action("set_mulch", {"enabled": mulch_on}, target_zone)
-                farm.apply_action("set_windbreak", {"enabled": wind_on}, target_zone)
-                farm.apply_action("set_misting", {"enabled": mist_on}, target_zone)
-                farm.apply_action("set_heater", {"enabled": heat_on, "boost_c": 4.0 if heat_on else 0.0}, target_zone)
-                farm.apply_action("set_co2", {"enabled": co2_on}, target_zone)
+                farm.apply_action("set_grow_light", {"grow_light_umol": float(light_val)}, target_zone)
+                farm.apply_action("set_mulch", {"active": mulch_on}, target_zone)
+                farm.apply_action("set_windbreak", {"active": wind_on}, target_zone)
+                farm.apply_action("set_misting", {"active": mist_on}, target_zone)
+                farm.apply_action("set_heater", {"active": heat_on, "boost_c": 8.0 if heat_on else 0.0}, target_zone)
+                farm.apply_action("set_co2", {"active": co2_on}, target_zone)
                 advance_simulation_tick(dt_minutes=10)
+                st.session_state.last_action_feedback = tr(f"Saved microclimate & cover settings for {target_zone}.", f"Đã lưu cài đặt vi khí hậu cho {target_zone}.")
+                st.session_state.ctrl_needs_resync = True
                 st.rerun()
-        with b_col2:
-            if st.button(tr("Spray Bio-Fungicide", "Phun chế phẩm trừ nấm"), width="stretch", help=tr("Reduces leaf fungal disease risk by 65%.", "Giảm ngay 65% nguy cơ bệnh nấm hại lá.")):
-                farm.apply_action("apply_fungicide", {}, target_zone)
-                advance_simulation_tick(dt_minutes=10)
-                st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
 
 
 def render_charts_page() -> None:
@@ -1078,11 +1569,11 @@ def render_charts_page() -> None:
         fig1.update_layout(
             height=260,
             margin=dict(l=46, r=24, t=38, b=40),
-            paper_bgcolor="rgb(21, 23, 28)",
-            plot_bgcolor="rgb(21, 23, 28)",
-            font=dict(color="rgb(160, 168, 182)", size=11),
+            paper_bgcolor="rgb(17, 27, 22)",
+            plot_bgcolor="rgb(17, 27, 22)",
+            font=dict(color="rgb(158, 181, 169)", size=11),
             xaxis=dict(showgrid=False, automargin=True, nticks=6),
-            yaxis=dict(gridcolor="rgb(33, 36, 44)", automargin=True, title="%"),
+            yaxis=dict(gridcolor="rgb(29, 45, 37)", automargin=True, title="%"),
             legend=dict(orientation="h", y=1.14, x=0),
         )
         st.plotly_chart(fig1, key="plotly_chart_moisture", width="stretch", config={"displayModeBar": False})
@@ -1125,11 +1616,11 @@ def render_charts_page() -> None:
         fig2.update_layout(
             height=260,
             margin=dict(l=46, r=24, t=38, b=40),
-            paper_bgcolor="rgb(21, 23, 28)",
-            plot_bgcolor="rgb(21, 23, 28)",
-            font=dict(color="rgb(160, 168, 182)", size=11),
+            paper_bgcolor="rgb(17, 27, 22)",
+            plot_bgcolor="rgb(17, 27, 22)",
+            font=dict(color="rgb(158, 181, 169)", size=11),
             xaxis=dict(showgrid=False, automargin=True, nticks=6),
-            yaxis=dict(gridcolor="rgb(33, 36, 44)", automargin=True, title="°C"),
+            yaxis=dict(gridcolor="rgb(29, 45, 37)", automargin=True, title="°C"),
             legend=dict(orientation="h", y=1.14, x=0),
         )
         st.plotly_chart(fig2, key="plotly_chart_temp", width="stretch", config={"displayModeBar": False})
@@ -1153,17 +1644,17 @@ def render_charts_page() -> None:
             unsafe_allow_html=True,
         )
         fig3 = go.Figure()
-        fig3.add_trace(go.Scatter(x=x_time, y=df["avg_nitrogen_mg_kg"], name="Nitrogen", mode="lines", line=dict(color="rgb(59, 130, 246)", width=2.4, shape="spline")))
+        fig3.add_trace(go.Scatter(x=x_time, y=df["avg_nitrogen_mg_kg"], name="Nitrogen", mode="lines", line=dict(color="rgb(20, 184, 166)", width=2.4, shape="spline")))
         fig3.add_trace(go.Scatter(x=x_time, y=df["avg_potassium_mg_kg"], name="Potassium", mode="lines", line=dict(color="rgb(168, 85, 247)", width=2.0, shape="spline")))
         fig3.add_trace(go.Scatter(x=x_time, y=df["avg_phosphorus_mg_kg"], name="Phosphorus", mode="lines", line=dict(color="rgb(16, 185, 129)", width=2.0, shape="spline")))
         fig3.update_layout(
             height=260,
             margin=dict(l=46, r=24, t=38, b=40),
-            paper_bgcolor="rgb(21, 23, 28)",
-            plot_bgcolor="rgb(21, 23, 28)",
-            font=dict(color="rgb(160, 168, 182)", size=11),
+            paper_bgcolor="rgb(17, 27, 22)",
+            plot_bgcolor="rgb(17, 27, 22)",
+            font=dict(color="rgb(158, 181, 169)", size=11),
             xaxis=dict(showgrid=False, automargin=True, nticks=6),
-            yaxis=dict(gridcolor="rgb(33, 36, 44)", automargin=True, title="mg/kg"),
+            yaxis=dict(gridcolor="rgb(29, 45, 37)", automargin=True, title="mg/kg"),
             legend=dict(orientation="h", y=1.14, x=0),
         )
         st.plotly_chart(fig3, key="plotly_chart_npk", width="stretch", config={"displayModeBar": False})
@@ -1190,11 +1681,11 @@ def render_charts_page() -> None:
         fig4.update_layout(
             height=260,
             margin=dict(l=46, r=24, t=38, b=40),
-            paper_bgcolor="rgb(21, 23, 28)",
-            plot_bgcolor="rgb(21, 23, 28)",
-            font=dict(color="rgb(160, 168, 182)", size=11),
+            paper_bgcolor="rgb(17, 27, 22)",
+            plot_bgcolor="rgb(17, 27, 22)",
+            font=dict(color="rgb(158, 181, 169)", size=11),
             xaxis=dict(showgrid=False, automargin=True, nticks=6),
-            yaxis=dict(gridcolor="rgb(33, 36, 44)", automargin=True, title="%"),
+            yaxis=dict(gridcolor="rgb(29, 45, 37)", automargin=True, title="%"),
             legend=dict(orientation="h", y=1.14, x=0),
         )
         st.plotly_chart(fig4, key="plotly_chart_health", width="stretch", config={"displayModeBar": False})
@@ -1215,69 +1706,69 @@ def render_sensor_settings_page() -> None:
     left_col, right_col = st.columns([1.15, 1.0])
 
     with left_col:
-        st.markdown(f"<div class='ember-card'><div class='ember-section-title' style='margin-top:0;'>{tr('Day & Night Sampling Intervals', 'Chu kỳ đo theo khung giờ Sáng, Tối và Đêm')}</div>", unsafe_allow_html=True)
-        mode_map = {
-            "adaptive_diurnal": tr("Adaptive Schedule — Faster in morning and day, slower at night", "Lịch thích nghi — Đo nhanh ban ngày, giãn chu kỳ ban đêm"),
-            "fixed_10min": tr("Fixed Schedule — Every 10 minutes all day and night", "Lịch cố định — Đo mỗi 10 phút suốt ngày đêm"),
-        }
-        sel_mode = st.selectbox(
-            tr("Sampling Strategy", "Chế độ hoạt động cảm biến"),
-            options=list(mode_map.keys()),
-            index=0 if pol.mode == "adaptive_diurnal" else 1,
-            format_func=lambda k: mode_map[k],
-        )
-        day_int = st.slider(
-            tr("Morning & Daytime Interval: 06:00 to 18:00, in minutes", "Chu kỳ đo Ban ngày từ 06:00 đến 18:00, tính bằng phút"),
-            min_value=5,
-            max_value=30,
-            value=int(pol.morning_day_interval_minutes),
-            step=5,
-            help=tr("Morning and daytime sunlight causes rapid changes in temperature and soil moisture, requiring frequent 10-minute readings.", "Buổi sáng và ban ngày nắng lên làm nhiệt độ và độ ẩm biến đổi nhanh, cần đo mỗi 10 phút để theo dõi sát."),
-        )
-        eve_int = st.slider(
-            tr("Evening Transition Interval: 18:00 to 22:00, in minutes", "Chu kỳ đo Buổi tối từ 18:00 đến 22:00, tính bằng phút"),
-            min_value=10,
-            max_value=60,
-            value=int(pol.evening_interval_minutes),
-            step=10,
-            help=tr("After sunset, plants stop transpiring and temperature cools gradually.", "Sau khi tắt nắng, cây giảm thoát hơi nước và nhiệt độ hạ dần đều."),
-        )
-        night_int = st.slider(
-            tr("Nighttime Dormant Interval: 22:00 to 06:00, in minutes", "Chu kỳ đo Ban đêm từ 22:00 đến 06:00, tính bằng phút"),
-            min_value=15,
-            max_value=120,
-            value=int(pol.night_interval_minutes),
-            step=15,
-            help=tr("At night, farm conditions are stable. Longer intervals save sensor battery and operating costs.", "Ban đêm môi trường ổn định, giãn chu kỳ đo lên 60 phút giúp tiết kiệm pin cảm biến và chi phí."),
-        )
-        if st.button(tr("Apply Sampling Schedule", "Lưu lịch lấy mẫu cảm biến"), type="primary", width="stretch"):
-            farm.apply_action(
-                "set_sampling_policy",
-                {
-                    "mode": sel_mode,
-                    "morning_day_interval_minutes": day_int,
-                    "evening_interval_minutes": eve_int,
-                    "night_interval_minutes": night_int,
-                },
+        with st.container(border=True):
+            st.markdown(f"<div class='ember-section-title' style='margin-top:0;'>{tr('Day & Night Sampling Intervals', 'Chu kỳ đo theo khung giờ Sáng, Tối và Đêm')}</div>", unsafe_allow_html=True)
+            mode_map = {
+                "adaptive_diurnal": tr("Adaptive Schedule — Faster in morning and day, slower at night", "Lịch thích nghi — Đo nhanh ban ngày, giãn chu kỳ ban đêm"),
+                "fixed_10min": tr("Fixed Schedule — Every 10 minutes all day and night", "Lịch cố định — Đo mỗi 10 phút suốt ngày đêm"),
+            }
+            sel_mode = st.selectbox(
+                tr("Sampling Strategy", "Chế độ hoạt động cảm biến"),
+                options=list(mode_map.keys()),
+                index=0 if pol.mode == "adaptive_diurnal" else 1,
+                format_func=lambda k: mode_map[k],
             )
-            st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
+            day_int = st.slider(
+                tr("Morning & Daytime Interval: 06:00 to 18:00, in minutes", "Chu kỳ đo Ban ngày từ 06:00 đến 18:00, tính bằng phút"),
+                min_value=5,
+                max_value=30,
+                value=int(pol.morning_day_interval_minutes),
+                step=5,
+                help=tr("Morning and daytime sunlight causes rapid changes in temperature and soil moisture, requiring frequent 10-minute readings.", "Buổi sáng và ban ngày nắng lên làm nhiệt độ và độ ẩm biến đổi nhanh, cần đo mỗi 10 phút để theo dõi sát."),
+            )
+            eve_int = st.slider(
+                tr("Evening Transition Interval: 18:00 to 22:00, in minutes", "Chu kỳ đo Buổi tối từ 18:00 đến 22:00, tính bằng phút"),
+                min_value=10,
+                max_value=60,
+                value=int(pol.evening_interval_minutes),
+                step=10,
+                help=tr("After sunset, plants stop transpiring and temperature cools gradually.", "Sau khi tắt nắng, cây giảm thoát hơi nước và nhiệt độ hạ dần đều."),
+            )
+            night_int = st.slider(
+                tr("Nighttime Dormant Interval: 22:00 to 06:00, in minutes", "Chu kỳ đo Ban đêm từ 22:00 đến 06:00, tính bằng phút"),
+                min_value=15,
+                max_value=120,
+                value=int(pol.night_interval_minutes),
+                step=15,
+                help=tr("At night, farm conditions are stable. Longer intervals save sensor battery and operating costs.", "Ban đêm môi trường ổn định, giãn chu kỳ đo lên 60 phút giúp tiết kiệm pin cảm biến và chi phí."),
+            )
+            if st.button(tr("Apply Sampling Schedule", "Lưu lịch lấy mẫu cảm biến"), type="primary", width="stretch"):
+                farm.apply_action(
+                    "set_sampling_policy",
+                    {
+                        "mode": sel_mode,
+                        "morning_day_interval_minutes": day_int,
+                        "evening_interval_minutes": eve_int,
+                        "night_interval_minutes": night_int,
+                    },
+                )
+                st.rerun()
 
-        st.markdown(f"<div class='ember-card'><div class='ember-section-title' style='margin-top:0;'>{tr('Sensor Reliability & Fault Simulation', 'Giả lập Độ tin cậy & Lỗi Cảm biến')}</div>", unsafe_allow_html=True)
-        z_target = st.selectbox(tr("Select Plot Sensor Node", "Chọn nút cảm biến tại phân khu"), options=list(farm.zones.keys()))
-        fault_labels = {
-            "none": tr("Normal Operation — Accurate readings", "Hoạt động bình thường — Tín hiệu chuẩn"),
-            "dropout": tr("Signal Dropout — Sensor temporarily disconnects", "Mất kết nối — Cảm biến mất tín hiệu tạm thời"),
-            "spike": tr("Sudden Spike — Abnormal reading jump", "Nhiễu đột biến — Số đo nhảy vọt bất thường"),
-            "stuck": tr("Frozen Reading — Sensor stuck at old value", "Kẹt số đo — Cảm biến đứng yên ở giá trị cũ"),
-            "high_noise": tr("High Interference — Fluctuating noisy signal", "Nhiễu cao — Tín hiệu dao động mạnh"),
-        }
-        f_mode = st.selectbox(tr("Simulated Condition", "Tình trạng cảm biến muốn thử nghiệm"), options=list(fault_labels.keys()), format_func=lambda k: fault_labels[k])
-        if st.button(tr("Apply Sensor Condition", "Áp dụng trạng thái cảm biến"), width="stretch"):
-            suite.set_zone_fault(z_target, f_mode, magnitude=12.0)
-            advance_simulation_tick(dt_minutes=10)
-            st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
+        with st.container(border=True):
+            st.markdown(f"<div class='ember-section-title' style='margin-top:0;'>{tr('Sensor Reliability & Fault Simulation', 'Giả lập Độ tin cậy & Lỗi Cảm biến')}</div>", unsafe_allow_html=True)
+            z_target = st.selectbox(tr("Select Plot Sensor Node", "Chọn nút cảm biến tại phân khu"), options=list(farm.zones.keys()))
+            fault_labels = {
+                "none": tr("Normal Operation — Accurate readings", "Hoạt động bình thường — Tín hiệu chuẩn"),
+                "dropout": tr("Signal Dropout — Sensor temporarily disconnects", "Mất kết nối — Cảm biến mất tín hiệu tạm thời"),
+                "spike": tr("Sudden Spike — Abnormal reading jump", "Nhiễu đột biến — Số đo nhảy vọt bất thường"),
+                "stuck": tr("Frozen Reading — Sensor stuck at old value", "Kẹt số đo — Cảm biến đứng yên ở giá trị cũ"),
+                "high_noise": tr("High Interference — Fluctuating noisy signal", "Nhiễu cao — Tín hiệu dao động mạnh"),
+            }
+            f_mode = st.selectbox(tr("Simulated Condition", "Tình trạng cảm biến muốn thử nghiệm"), options=list(fault_labels.keys()), format_func=lambda k: fault_labels[k])
+            if st.button(tr("Apply Sensor Condition", "Áp dụng trạng thái cảm biến"), width="stretch"):
+                suite.set_zone_fault(z_target, f_mode, magnitude=12.0)
+                advance_simulation_tick(dt_minutes=10)
+                st.rerun()
 
     with right_col:
         econ = compute_adaptive_sampling_economics(
@@ -1321,17 +1812,17 @@ def render_sensor_settings_page() -> None:
                 x=[f"{h:02d}:00" for h in hours_24],
                 y=[60.0 / v for v in cadence_vals],
                 name=tr("Readings per Hour", "Số lần đo mỗi giờ"),
-                marker_color=["rgb(16, 185, 129)" if 6 <= h < 18 else ("rgb(245, 158, 11)" if 18 <= h < 22 else "rgb(59, 130, 246)") for h in hours_24],
+                marker_color=["rgb(16, 185, 129)" if 6 <= h < 18 else ("rgb(245, 158, 11)" if 18 <= h < 22 else "rgb(20, 184, 166)") for h in hours_24],
             )
         )
         fig_s.update_layout(
             height=260,
             margin=dict(l=42, r=20, t=22, b=38),
-            paper_bgcolor="rgb(21, 23, 28)",
-            plot_bgcolor="rgb(21, 23, 28)",
-            font=dict(color="rgb(160, 168, 182)", size=11),
+            paper_bgcolor="rgb(17, 27, 22)",
+            plot_bgcolor="rgb(17, 27, 22)",
+            font=dict(color="rgb(158, 181, 169)", size=11),
             xaxis=dict(showgrid=False, automargin=True, nticks=8, title=tr("Hour of Day", "Giờ trong ngày")),
-            yaxis=dict(gridcolor="rgb(33, 36, 44)", automargin=True, title=tr("Readings / Hour", "Số lần đo / Giờ")),
+            yaxis=dict(gridcolor="rgb(29, 45, 37)", automargin=True, title=tr("Readings / Hour", "Số lần đo / Giờ")),
         )
         st.plotly_chart(fig_s, key="plotly_sensor_cadence", width="stretch", config={"displayModeBar": False})
         st.markdown(
@@ -1343,105 +1834,226 @@ def render_sensor_settings_page() -> None:
 
 def render_map_generator_page() -> None:
     farm: Farm = st.session_state.farm
-    st.markdown(f"<div class='ember-section-title'>{tr('Farm Map Generator & CSV Editor', 'Trình Tạo Bản đồ Nông trại & Chỉnh sửa CSV')}</div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='ember-section-title'>{tr('Easy Farm Map Builder & Visual Plot Customizer', 'Trình Tạo Bản đồ Nông trại & Tùy chỉnh Trực quan')}</div>", unsafe_allow_html=True)
+
+    fb = st.session_state.get("last_action_feedback", "")
+    if fb:
+        st.markdown(f"<div class='ember-feedback'>{fb}</div>", unsafe_allow_html=True)
 
     col1, col2 = st.columns(2)
     with col1:
-        st.markdown(f"<div class='ember-card'><div class='ember-section-title' style='margin-top:0;'>{tr('Load Preset Map or Upload CSV', 'Chọn Bản đồ Mẫu hoặc Tải file CSV lên')}</div>", unsafe_allow_html=True)
-        preset_maps = {
-            "default_farm_map.csv": tr("Standard 6-Plot Mixed Farm — 2x3 Grid", "Nông trại Đa canh 6 Phân khu Chuẩn — Lưới 2x3"),
-            "highland_terraced_farm.csv": tr("Terraced Hillside Farm — 3x3 Sloped Grid", "Nông trại Bậc thang Đồi dốc — Lưới 3x3"),
-            "greenhouse_hydro_farm.csv": tr("High-Tech Hydroponic Greenhouse — 2x4 Grid", "Nhà kính Thủy canh Công nghệ cao — Lưới 2x4"),
-        }
-        chosen_preset = st.selectbox(tr("Built-in Farm Layouts", "Bản đồ mẫu tích hợp sẵn"), options=list(preset_maps.keys()), format_func=lambda k: preset_maps[k])
-        if st.button(tr("Load Selected Layout", "Nạp bản đồ mẫu đã chọn"), type="primary", width="stretch"):
-            p_path = ROOT_DIR / "config" / "maps" / chosen_preset
-            specs = load_map_from_csv(p_path)
-            reload_farm_with_specs(specs)
-            st.rerun()
-
-        uploaded = st.file_uploader(tr("Or upload your own .csv map file", "Hoặc tải tệp bản đồ .csv từ máy tính của bạn"), type=["csv"])
-        if uploaded is not None:
-            raw_text = uploaded.getvalue().decode("utf-8")
-            parsed_specs, errors = parse_map_csv_text(raw_text)
-            if errors:
-                for e in errors:
-                    st.error(e)
-            elif st.button(tr("Apply Uploaded CSV Map", "Áp dụng tệp CSV vừa tải lên"), width="stretch"):
-                reload_farm_with_specs(parsed_specs)
+        with st.container(border=True):
+            st.markdown(f"<div class='ember-section-title' style='margin-top:0;'>{tr('1. Ready-Made Farm Layouts', '1. Chọn Bản đồ Mẫu Tích hợp Sẵn')}</div>", unsafe_allow_html=True)
+            preset_maps = {
+                "default_farm_map.csv": tr("Standard 9-Plot Mixed Farm — 3x3 Balanced Grid", "Nông trại Đa canh 9 Phân khu Chuẩn — Lưới 3x3"),
+                "highland_terraced_farm.csv": tr("Terraced Hillside Farm — 3x3 Sloped Elevation", "Nông trại Bậc thang Đồi dốc — Lưới 3x3 có Cao độ"),
+                "greenhouse_hydro_farm.csv": tr("High-Tech Hydroponic Greenhouse — 2x4 Protected Grid", "Nhà kính Thủy canh Công nghệ cao — Lưới 2x4"),
+            }
+            preset_desc = {
+                "default_farm_map.csv": tr("Balanced outdoor farm with coffee, tomato, bell pepper, strawberry, lettuce, cucumber, melon, herbs, and rice paddy.", "Nông trại ngoài trời đa dạng 9 loại cây trồng với các thông số đất và dinh dưỡng cân bằng."),
+                "highland_terraced_farm.csv": tr("Steep highland terraces where rainwater naturally runs downhill from upper plots to lower plots.", "Địa hình đồi núi bậc thang với độ dốc cao, nước mưa chảy tràn tự nhiên từ ô cao xuống ô thấp."),
+                "greenhouse_hydro_farm.csv": tr("Enclosed smart greenhouse with high rain-roof protection and precise mist/drip irrigation.", "Nhà kính khép kín có mái che mưa toàn phần, tối ưu tưới nhỏ giọt và phun sương."),
+            }
+            chosen_preset = st.selectbox(tr("Built-in Farm Layouts", "Bản đồ mẫu tích hợp sẵn"), options=list(preset_maps.keys()), format_func=lambda k: preset_maps[k])
+            st.markdown(f"<div style='font-size:12.5px; color:rgb(158,181,169); margin-bottom:10px;'>{preset_desc[chosen_preset]}</div>", unsafe_allow_html=True)
+            if st.button(tr("Load Selected Layout", "Nạp bản đồ mẫu đã chọn"), type="primary", width="stretch"):
+                p_path = ROOT_DIR / "config" / "maps" / chosen_preset
+                specs = load_map_from_csv(p_path)
+                reload_farm_with_specs(specs)
+                st.session_state.last_action_feedback = tr(f"Loaded layout: {preset_maps[chosen_preset]}", f"Đã nạp bản đồ: {preset_maps[chosen_preset]}")
                 st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
+
+            st.markdown(f"<div style='border-top:1px solid rgb(35,54,44); margin:12px 0 8px 0; padding-top:8px; font-size:12.5px; font-weight:600; color:rgb(158,181,169);'>{tr('Or Import Custom .CSV File', 'Hoặc Nạp Tệp .CSV Riêng')}</div>", unsafe_allow_html=True)
+            uploaded = st.file_uploader(tr("Upload .csv map file", "Tải tệp bản đồ .csv"), type=["csv"], label_visibility="collapsed")
+            if uploaded is not None:
+                raw_text = uploaded.getvalue().decode("utf-8")
+                parsed_specs, errors = parse_map_csv_text(raw_text)
+                if errors:
+                    for e in errors:
+                        st.error(e)
+                elif st.button(tr("Apply Uploaded CSV Map", "Áp dụng tệp CSV vừa tải lên"), width="stretch"):
+                    reload_farm_with_specs(parsed_specs)
+                    st.session_state.last_action_feedback = tr("Loaded custom CSV farm layout.", "Đã nạp bản đồ nông trại từ tệp CSV.")
+                    st.rerun()
 
     with col2:
-        st.markdown(f"<div class='ember-card'><div class='ember-section-title' style='margin-top:0;'>{tr('Generate Custom Grid Layout', 'Tạo Bản đồ Lưới Tùy chỉnh')}</div>", unsafe_allow_html=True)
-        g_col1, g_col2 = st.columns(2)
-        with g_col1:
-            n_rows = st.number_input(tr("Number of Rows", "Số hàng ngang"), min_value=1, max_value=6, value=2)
-            base_area = st.number_input(tr("Plot Area in m²", "Diện tích mỗi ô m²"), min_value=50.0, max_value=2000.0, value=250.0, step=50.0)
-        with g_col2:
-            n_cols = st.number_input(tr("Number of Columns", "Số cột dọc"), min_value=1, max_value=6, value=3)
-            slope_val = st.number_input(tr("Terrain Slope in Degrees", "Độ dốc địa hình"), min_value=0.0, max_value=25.0, value=2.5, step=0.5)
-
-        if st.button(tr("Generate New Grid Map", "Khởi tạo Bản đồ Lưới mới"), type="primary", width="stretch"):
-            new_specs = generate_custom_grid_map(
-                rows=int(n_rows),
-                cols=int(n_cols),
-                default_crop="Diverse",
-                default_soil="diverse",
-                area_m2=float(base_area),
-                base_elevation_m=15.0,
-                slope_deg=float(slope_val),
+        with st.container(border=True):
+            st.markdown(f"<div class='ember-section-title' style='margin-top:0;'>{tr('2. Easy Grid Builder', '2. Tạo Nhanh Bản đồ Lưới Mới')}</div>", unsafe_allow_html=True)
+            g_col1, g_col2 = st.columns(2)
+            with g_col1:
+                n_rows = st.number_input(tr("Number of Rows", "Số hàng ngang"), min_value=1, max_value=6, value=2)
+                base_area = st.number_input(tr("Plot Area in m²", "Diện tích mỗi ô m²"), min_value=50.0, max_value=2000.0, value=250.0, step=50.0)
+            with g_col2:
+                n_cols = st.number_input(tr("Number of Columns", "Số cột dọc"), min_value=1, max_value=6, value=3)
+                terrain_style = st.selectbox(
+                    tr("Terrain Style", "Kiểu địa hình"),
+                    options=["flat", "gentle", "terraced"],
+                    format_func=lambda t: {
+                        "flat": tr("Flat Farmland — 0.5° slope", "Đồng bằng bằng phẳng — dốc 0.5°"),
+                        "gentle": tr("Gentle Hillside — 3.5° slope", "Đồi thoai thoải — dốc 3.5°"),
+                        "terraced": tr("Terraced Mountain — 9.0° slope", "Ruộng bậc thang — dốc 9.0°"),
+                    }[t],
+                )
+            start_cond = st.selectbox(
+                tr("Starting Condition", "Trạng thái khởi đầu"),
+                options=["optimal", "dry", "low_n"],
+                format_func=lambda c: {
+                    "optimal": tr("Optimal Healthy — Balanced moisture & nutrients", "Tối ưu Khỏe mạnh — Ẩm độ & dinh dưỡng cân bằng"),
+                    "dry": tr("Dry Drought Challenge — Low starting moisture ~16%", "Thử thách Khô hạn — Độ ẩm ban đầu thấp ~16%"),
+                    "low_n": tr("Low Nutrient Challenge — Low nitrogen ~65 mg/kg", "Thử thách Thiếu Đạm — Hàm lượng đạm thấp ~65 mg/kg"),
+                }[c],
             )
-            reload_farm_with_specs(new_specs)
-            st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
-
-    st.markdown(f"<div class='ember-section-title'>{tr('Customize Plot Parameters & Download CSV', 'Bảng Chỉnh sửa Thông số Phân khu & Tải file CSV')}</div>", unsafe_allow_html=True)
-    current_specs = [
-        ZoneSpec(
-            zone_id=z.zone_id,
-            zone_name=z.zone_name,
-            row=z.row,
-            col=z.col,
-            crop_type=z.crop.crop_type,
-            soil_type=z.soil.soil_type,
-            area_m2=z.area_m2,
-            elevation_m=z.elevation_m,
-            slope_deg=z.slope_deg,
-            initial_moisture_pct=z.soil.moisture_pct,
-            initial_ph=z.nutrient.ph,
-            initial_n_mg_kg=z.nutrient.nitrogen_mg_kg,
-            initial_p_mg_kg=z.nutrient.phosphorus_mg_kg,
-            initial_k_mg_kg=z.nutrient.potassium_mg_kg,
-            shade_pct=z.actuators.shade_pct,
-            rain_cover_pct=z.actuators.rain_cover_pct,
-            mulch_active=z.actuators.mulch_active,
-            irrigation_method=z.actuators.irrigation_method,
-        )
-        for z in farm.zones.values()
-    ]
-    df_specs = pd.DataFrame([s.to_dict() for s in current_specs])
-    edited_df = st.data_editor(
-        df_specs,
-        width="stretch",
-        num_rows="dynamic",
-        column_config={
-            "crop_type": st.column_config.SelectboxColumn(tr("Crop", "Cây trồng"), options=list(CROP_PROFILES.keys()), required=True),
-            "soil_type": st.column_config.SelectboxColumn(tr("Soil", "Loại đất"), options=list(SOIL_HYDRAULIC_TABLE.keys()), required=True),
-            "irrigation_method": st.column_config.SelectboxColumn(tr("Irrigation", "Kiểu tưới"), options=list(IRRIGATION_EFFICIENCY.keys()), required=True),
-        },
-    )
-
-    act_c1, act_c2 = st.columns(2)
-    with act_c1:
-        if st.button(tr("Apply Edited Table to Live Farm", "Áp dụng bảng đã chỉnh sửa vào Nông trại"), type="primary", width="stretch"):
-            csv_buf = edited_df.to_csv(index=False)
-            parsed_specs, errs = parse_map_csv_text(csv_buf)
-            if not errs and parsed_specs:
-                reload_farm_with_specs(parsed_specs)
+            if st.button(tr("Generate New Grid Map", "Khởi tạo Bản đồ Lưới mới"), type="primary", width="stretch"):
+                slope_map = {"flat": 0.5, "gentle": 3.5, "terraced": 9.0}
+                elev_step_map = {"flat": 0.2, "gentle": 1.2, "terraced": 3.0}
+                new_specs = generate_custom_grid_map(
+                    rows=int(n_rows),
+                    cols=int(n_cols),
+                    default_crop="Diverse",
+                    default_soil="diverse",
+                    top_elevation_m=15.0,
+                    elevation_drop_per_row=elev_step_map[terrain_style],
+                    area_m2=float(base_area),
+                    slope_deg=slope_map[terrain_style],
+                )
+                for sp in new_specs:
+                    sp.elevation_m = round(15.0 - sp.row * elev_step_map[terrain_style] - sp.col * 0.3, 1)
+                    if start_cond == "optimal":
+                        sp.initial_moisture_pct = 32.0
+                        sp.initial_n_mg_kg = 108.0
+                    elif start_cond == "dry":
+                        sp.initial_moisture_pct = 16.0
+                        sp.initial_n_mg_kg = 104.0
+                    elif start_cond == "low_n":
+                        sp.initial_moisture_pct = 31.0
+                        sp.initial_n_mg_kg = 65.0
+                reload_farm_with_specs(new_specs)
+                st.session_state.last_action_feedback = tr(f"Generated {int(n_rows)}x{int(n_cols)} grid map · {terrain_style} · {start_cond}.", f"Đã tạo bản đồ lưới {int(n_rows)}x{int(n_cols)} mới.")
                 st.rerun()
-    with act_c2:
-        csv_download = edited_df.to_csv(index=False)
+
+    with st.container(border=True):
+        st.markdown(f"<div class='ember-section-title' style='margin-top:0;'>{tr('3. Visual Plot Customizer & Live 2D Preview', '3. Tùy chỉnh Từng Phân khu & Xem trước Bản đồ 2D')}</div>", unsafe_allow_html=True)
+        zones_flat = [z.flat_summary() for z in farm.zones.values()]
+        max_r = max(z["row"] for z in zones_flat) + 1
+        max_c = max(z["col"] for z in zones_flat) + 1
+        z_mat = np.full((max_r, max_c), np.nan)
+        text_mat = [["" for _ in range(max_c)] for _ in range(max_r)]
+        for zf in zones_flat:
+            r, c = zf["row"], zf["col"]
+            z_mat[r, c] = float(zf["soil_moisture_pct"])
+            text_mat[r][c] = f"<b>{zf['zone_id']}</b><br>{zf['crop_type']}<br>{zf['soil_type']} · {zf['soil_moisture_pct']:.0f}%"
+
+        pv_col, ed_col = st.columns([1.15, 1.0])
+        with pv_col:
+            fig_pv = go.Figure(
+                data=go.Heatmap(
+                    z=z_mat,
+                    text=text_mat,
+                    texttemplate="%{text}",
+                    textfont={"size": 12, "color": "rgb(240, 247, 244)"},
+                    colorscale=DARK_MAP_POS_SCALE,
+                    showscale=False,
+                    xgap=6,
+                    ygap=6,
+                    hoverinfo="text",
+                )
+            )
+            fig_pv.update_layout(
+                height=310,
+                margin=dict(l=16, r=16, t=12, b=16),
+                paper_bgcolor="rgb(17, 27, 22)",
+                plot_bgcolor="rgb(17, 27, 22)",
+                font=dict(color="rgb(240, 247, 244)", family="Inter, sans-serif", size=12),
+                xaxis=dict(tickvals=list(range(max_c)), ticktext=[f"{tr('Col', 'Cột')} {c + 1}" for c in range(max_c)], showgrid=False),
+                yaxis=dict(tickvals=list(range(max_r)), ticktext=[f"{tr('Row', 'Hàng')} {r + 1}" for r in range(max_r)], autorange="reversed", showgrid=False),
+            )
+            st.plotly_chart(fig_pv, key="plotly_map_gen_preview", width="stretch", config={"displayModeBar": False})
+
+        with ed_col:
+            zone_ids = list(farm.zones.keys())
+            sel_zid = st.selectbox(
+                tr("Select Plot to Customize", "Chọn ô đất muốn chỉnh sửa"),
+                options=zone_ids,
+                format_func=lambda zid: f"{zid} — {farm.zones[zid].zone_name} · {farm.zones[zid].crop.crop_type}",
+            )
+            sel_z = farm.zones[sel_zid]
+            new_zname = st.text_input(tr("Plot Name", "Tên phân khu"), value=sel_z.zone_name)
+            ep1, ep2 = st.columns(2)
+            crop_opts = list(CROP_PROFILES.keys())
+            soil_opts = list(SOIL_HYDRAULIC_TABLE.keys())
+            irr_opts = list(IRRIGATION_EFFICIENCY.keys())
+            with ep1:
+                new_crop = st.selectbox(tr("Crop Type", "Loại cây trồng"), options=crop_opts, index=crop_opts.index(sel_z.crop.crop_type) if sel_z.crop.crop_type in crop_opts else 0)
+                new_irr = st.selectbox(tr("Irrigation Method", "Kiểu tưới"), options=irr_opts, index=irr_opts.index(sel_z.actuators.irrigation_method) if sel_z.actuators.irrigation_method in irr_opts else 0)
+            with ep2:
+                new_soil = st.selectbox(tr("Soil Type", "Loại đất"), options=soil_opts, index=soil_opts.index(sel_z.soil.soil_type) if sel_z.soil.soil_type in soil_opts else 0)
+                new_elev = st.number_input(tr("Elevation in m", "Cao độ tính bằng m"), min_value=0.0, max_value=2500.0, value=float(sel_z.elevation_m), step=0.5)
+            cond_preset = st.selectbox(
+                tr("Starting Condition Preset", "Mẫu trạng thái phân khu"),
+                options=["keep", "optimal", "dry", "wet", "low_n", "acidic"],
+                format_func=lambda p: {
+                    "keep": tr("Keep Current Readings", "Giữ nguyên thông số hiện tại"),
+                    "optimal": tr("Optimal Healthy — 32% moisture · 110 N · pH 6.4", "Tối ưu Khỏe mạnh — Ẩm 32% · Đạm 110 · pH 6.4"),
+                    "dry": tr("Dry Soil — 15% moisture", "Đất khô hạn — Ẩm 15%"),
+                    "wet": tr("Waterlogged — 52% moisture", "Đất ngập úng — Ẩm 52%"),
+                    "low_n": tr("Low Nitrogen — 62 mg/kg", "Thiếu đạm — 62 mg/kg"),
+                    "acidic": tr("Acidic Soil — pH 5.0", "Đất chua — pH 5.0"),
+                }[p],
+            )
+            if st.button(tr("Update Selected Plot", "Cập nhật Phân khu đã chọn"), type="primary", width="stretch"):
+                sel_z.zone_name = new_zname.strip() or sel_z.zone_name
+                sel_z.crop.crop_type = new_crop
+                sel_z.soil.soil_type = new_soil
+                sel_z.actuators.irrigation_method = new_irr
+                sel_z.elevation_m = float(new_elev)
+                if cond_preset == "optimal":
+                    sel_z.soil.moisture_pct = 32.0
+                    sel_z.nutrient.nitrogen_mg_kg = 110.0
+                    sel_z.nutrient.ph = 6.4
+                elif cond_preset == "dry":
+                    sel_z.soil.moisture_pct = 15.0
+                elif cond_preset == "wet":
+                    sel_z.soil.moisture_pct = 52.0
+                elif cond_preset == "low_n":
+                    sel_z.nutrient.nitrogen_mg_kg = 62.0
+                elif cond_preset == "acidic":
+                    sel_z.nutrient.ph = 5.0
+                advance_simulation_tick(dt_minutes=10)
+                st.session_state.last_action_feedback = tr(f"Updated plot {sel_zid} — {sel_z.zone_name}.", f"Đã cập nhật phân khu {sel_zid} — {sel_z.zone_name}.")
+                st.session_state.ctrl_needs_resync = True
+                st.rerun()
+
+    with st.container(border=True):
+        st.markdown(f"<div class='ember-section-title' style='margin-top:0;'>{tr('4. Current Farm Layout Summary & Export', '4. Bảng Tóm tắt Bản đồ & Xuất tệp CSV')}</div>", unsafe_allow_html=True)
+        summary_rows = ""
+        for z in farm.zones.values():
+            summary_rows += (
+                f"<tr>"
+                f"<td><strong>{z.zone_id}</strong> — {z.zone_name}</td>"
+                f"<td>R{z.row + 1} · C{z.col + 1}</td>"
+                f"<td>{z.crop.crop_type}</td>"
+                f"<td>{z.soil.soil_type}</td>"
+                f"<td>{z.area_m2:.0f} m² · {z.elevation_m:.1f} m</td>"
+                f"<td>{z.actuators.irrigation_method}</td>"
+                f"</tr>"
+            )
+        st.markdown(
+            f"<div style='overflow-x:auto; margin-bottom:10px;'>"
+            f"<table class='ember-table'>"
+            f"<thead><tr>"
+            f"<th>{tr('Plot', 'Phân khu')}</th>"
+            f"<th>{tr('Grid', 'Vị trí')}</th>"
+            f"<th>{tr('Crop', 'Cây trồng')}</th>"
+            f"<th>{tr('Soil', 'Loại đất')}</th>"
+            f"<th>{tr('Area & Elevation', 'Diện tích & Cao độ')}</th>"
+            f"<th>{tr('Irrigation', 'Kiểu tưới')}</th>"
+            f"</tr></thead><tbody>{summary_rows}</tbody></table></div>",
+            unsafe_allow_html=True,
+        )
+
+        current_specs = farm.export_current_map_Specs()
+        df_specs = pd.DataFrame([s.to_dict() for s in current_specs])
+        csv_download = df_specs.to_csv(index=False)
         st.download_button(
             label=tr("Download Farm Map .CSV", "Tải bản đồ .CSV về máy"),
             data=csv_download,
@@ -1450,18 +2062,36 @@ def render_map_generator_page() -> None:
             width="stretch",
         )
 
+        with st.expander(tr("Advanced: Raw CSV Table Editor", "Nâng cao: Chỉnh sửa Bảng CSV Chi tiết")):
+            edited_df = st.data_editor(
+                df_specs,
+                width="stretch",
+                num_rows="dynamic",
+                column_config={
+                    "crop_type": st.column_config.SelectboxColumn(tr("Crop", "Cây trồng"), options=list(CROP_PROFILES.keys()), required=True),
+                    "soil_type": st.column_config.SelectboxColumn(tr("Soil", "Loại đất"), options=list(SOIL_HYDRAULIC_TABLE.keys()), required=True),
+                    "irrigation_method": st.column_config.SelectboxColumn(tr("Irrigation", "Kiểu tưới"), options=list(IRRIGATION_EFFICIENCY.keys()), required=True),
+                },
+            )
+            if st.button(tr("Apply Edited Table to Live Farm", "Áp dụng bảng đã chỉnh sửa vào Nông trại"), width="stretch"):
+                csv_buf = edited_df.to_csv(index=False)
+                parsed_specs, errs = parse_map_csv_text(csv_buf)
+                if not errs and parsed_specs:
+                    reload_farm_with_specs(parsed_specs)
+                    st.rerun()
+
 
 def render_sidebar() -> str:
     farm: Farm = st.session_state.farm
     with st.sidebar:
         st.markdown(
-            f"<div style='display:flex; align-items:center; gap:10px; padding:4px 0 14px 0; border-bottom:1px solid rgb(36,39,48); margin-bottom:12px;'>"
-            f"{BRAND_SVG}<span style='font-size:17px; font-weight:700; color:rgb(244,245,247);'>Virtual Farm Lab</span>"
+            f"<div style='display:flex; align-items:center; gap:10px; padding:4px 0 14px 0; border-bottom:1px solid rgb(35,54,44); margin-bottom:12px;'>"
+            f"{BRAND_SVG}<span style='font-size:17px; font-weight:700; color:rgb(240,247,244);'>Virtual Farm Lab</span>"
             f"</div>",
             unsafe_allow_html=True,
         )
 
-        st.markdown(f"<div style='font-size:11.5px; font-weight:600; color:rgb(110,118,132); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;'>{tr('Navigation', 'Điều hướng')}</div>", unsafe_allow_html=True)
+        st.markdown(f"<div style='font-size:11.5px; font-weight:600; color:rgb(107,130,118); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;'>{tr('Navigation', 'Điều hướng')}</div>", unsafe_allow_html=True)
         nav_items = {
             "overview": tr("1. Overview", "1. Tổng quan"),
             "controls": tr("2. Farm Controls", "2. Điều khiển nông trại"),
@@ -1476,7 +2106,7 @@ def render_sidebar() -> str:
             label_visibility="collapsed",
         )
 
-        st.markdown(f"<div style='border-top:1px solid rgb(36,39,48); margin:14px 0 10px 0; padding-top:12px; font-size:11.5px; font-weight:600; color:rgb(110,118,132); text-transform:uppercase; letter-spacing:0.5px;'>{tr('Weather Environment', 'Kịch bản Thời tiết')}</div>", unsafe_allow_html=True)
+        st.markdown(f"<div style='border-top:1px solid rgb(35,54,44); margin:14px 0 10px 0; padding-top:12px; font-size:11.5px; font-weight:600; color:rgb(107,130,118); text-transform:uppercase; letter-spacing:0.5px;'>{tr('Weather Environment', 'Kịch bản Thời tiết')}</div>", unsafe_allow_html=True)
 
         scen_keys = list(SCENARIO_CATALOG.keys())
         lang = st.session_state.get("lang", "en")
@@ -1491,7 +2121,13 @@ def render_sidebar() -> str:
         )
         if chosen_scen != farm.scenario.id:
             farm.apply_action("set_scenario", {"scenario_id": chosen_scen})
-            advance_simulation_tick(dt_minutes=10)
+            if chosen_scen == "drought":
+                for z in farm.zones.values():
+                    z.soil.moisture_pct = round(max(13.5, z.soil.moisture_pct - 12.0), 2)
+            for _ in range(6):
+                advance_simulation_tick(dt_minutes=10)
+            st.session_state.ctrl_needs_resync = True
+            st.session_state.last_action_feedback = ""
             st.rerun()
 
         s_info = SCENARIO_CATALOG[chosen_scen][lang]
@@ -1504,7 +2140,7 @@ def render_sidebar() -> str:
             unsafe_allow_html=True,
         )
 
-        st.markdown(f"<div style='border-top:1px solid rgb(36,39,48); margin:12px 0 10px 0; padding-top:12px; font-size:11.5px; font-weight:600; color:rgb(110,118,132); text-transform:uppercase; letter-spacing:0.5px;'>{tr('Simulation Stepping', 'Tiến trình Mô phỏng')}</div>", unsafe_allow_html=True)
+        st.markdown(f"<div style='border-top:1px solid rgb(35,54,44); margin:12px 0 10px 0; padding-top:12px; font-size:11.5px; font-weight:600; color:rgb(107,130,118); text-transform:uppercase; letter-spacing:0.5px;'>{tr('Simulation Stepping', 'Tiến trình Mô phỏng')}</div>", unsafe_allow_html=True)
 
         s_col1, s_col2 = st.columns(2)
         with s_col1:
@@ -1530,19 +2166,26 @@ def render_sidebar() -> str:
         if auto_val:
             st.markdown(f"<div style='padding:2px 0 8px 2px;'><span class='running-shimmer'>{tr('Running', 'Đang chạy')}</span></div>", unsafe_allow_html=True)
 
-        st.markdown(f"<div style='border-top:1px solid rgb(36,39,48); margin:10px 0 8px 0; padding-top:10px; font-size:11.5px; font-weight:600; color:rgb(110,118,132); text-transform:uppercase; letter-spacing:0.5px;'>{tr('Quick Actions', 'Thao tác Nhanh')}</div>", unsafe_allow_html=True)
+        st.markdown(f"<div style='border-top:1px solid rgb(35,54,44); margin:10px 0 8px 0; padding-top:10px; font-size:11.5px; font-weight:600; color:rgb(107,130,118); text-transform:uppercase; letter-spacing:0.5px;'>{tr('Quick Actions', 'Thao tác Nhanh')}</div>", unsafe_allow_html=True)
         q_col1, q_col2 = st.columns(2)
         with q_col1:
-            if st.button(tr("Water All", "Tưới toàn bộ"), width="stretch", help=tr("Apply 400 Liters of drip irrigation to every plot immediately.", "Tưới nhỏ giọt ngay 400 Lít nước cho từng phân khu.")):
-                farm.apply_action("irrigate", {"liters": 400.0, "method": "drip"}, "ALL")
+            if st.button(tr("Water All", "Tưới toàn bộ"), width="stretch", help=tr("Apply drip irrigation scaled to every plot immediately.", "Tưới nhỏ giọt ngay theo diện tích cho từng phân khu.")):
+                tot_l = apply_scaled_watering("ALL", 9.0, "drip")
                 advance_simulation_tick(dt_minutes=10)
+                _ensure_dry_soil_cleared("ALL")
+                st.session_state.ctrl_needs_resync = True
+                st.session_state.last_action_feedback = tr(f"Applied {tot_l:.0f} L drip irrigation across all plots.", f"Đã tưới nhỏ giọt {tot_l:.0f} Lít cho toàn bộ phân khu.")
             if st.button(tr("Shade 60%", "Che nắng 60%"), width="stretch", help=tr("Deploy overhead shade nets to 60% across all plots to cool leaves.", "Kéo lưới che nắng mức 60% cho toàn bộ phân khu để hạ nhiệt lá.")):
                 farm.apply_action("set_shade", {"shade_pct": 60.0}, "ALL")
                 advance_simulation_tick(dt_minutes=10)
+                st.session_state.ctrl_needs_resync = True
+                st.session_state.last_action_feedback = tr("Deployed 60% shade net across all plots.", "Đã kéo lưới che nắng 60% cho toàn bộ phân khu.")
         with q_col2:
             if st.button(tr("Feed NPK", "Bón phân NPK"), width="stretch", help=tr("Apply balanced 20-20-20 NPK nutrients to all plots.", "Bón phân NPK cân bằng 20-20-20 cho toàn nông trại.")):
-                farm.apply_action("fertilize_preset", {"preset_id": "npk_balanced"}, "ALL")
+                farm.apply_action("fertilize", {"preset": "balanced_npk_20_20_20"}, "ALL")
                 advance_simulation_tick(dt_minutes=10)
+                st.session_state.ctrl_needs_resync = True
+                st.session_state.last_action_feedback = tr("Applied Balanced NPK 20-20-20 to all plots.", "Đã bón phân NPK cân bằng 20-20-20 cho toàn nông trại.")
             if st.button(tr("Reset Farm", "Đặt lại"), width="stretch", help=tr("Reset the farm simulation back to its clean initial baseline.", "Khôi phục nông trại về trạng thái khởi đầu tiêu chuẩn.")):
                 st.session_state.clear()
                 st.rerun()

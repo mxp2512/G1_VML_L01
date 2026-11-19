@@ -363,7 +363,7 @@ class Farm:
 
         if act == "set_heater":
             active = bool(params.get("active", params.get("enabled", True)))
-            boost_c = max(0.0, min(12.0, float(params.get("boost_c", 8.0)))) if active else 0.0
+            boost_c = max(0.0, min(18.0, float(params.get("boost_c", 8.0)))) if active else 0.0
             for z in targets:
                 z.actuators.heater_active = active
                 z.actuators.heater_boost_c = boost_c
@@ -552,10 +552,10 @@ class Farm:
                 z.last_irrigation_mm = 0.0
 
             irr_meta = IRRIGATION_EFFICIENCY.get(z.actuators.irrigation_method, IRRIGATION_EFFICIENCY["drip"])
-            mist_temp_drop = (4.2 + max(0.0, (self.environment.temperature_c - 30.0) * 0.38)) if z.actuators.misting_Active else (irr_meta["air_cooling_c"] if irrig_mm > 0 else 0.0)
+            mist_temp_drop = (4.2 + max(0.0, (self.environment.temperature_c - 29.0) * 0.35)) if z.actuators.misting_Active else (irr_meta["air_cooling_c"] if irrig_mm > 0 else 0.0)
             mist_rh_boost = 15.0 if z.actuators.misting_Active else (irr_meta["rh_boost"] if irrig_mm > 0 else 0.0)
-            shade_cooling = (3.8 + max(0.0, (self.environment.temperature_c - 28.0) * 0.48)) * (z.actuators.shade_pct / 100.0) if self.environment.is_daytime else 0.0
-            fan_cooling = (1.8 * (z.actuators.ventilation_fan_pct / 100.0)) if self.environment.temperature_c > 30.0 else 0.0
+            shade_cooling = (3.8 + max(0.0, (self.environment.temperature_c - 28.0) * 0.38)) * (z.actuators.shade_pct / 100.0) if self.environment.is_daytime else 0.0
+            fan_cooling = (2.2 * (z.actuators.ventilation_fan_pct / 100.0)) if self.environment.temperature_c > 30.0 else 0.0
             elev_cooling = (z.elevation_m - 10.0) * 0.06
             heater_boost = z.actuators.heater_boost_c if z.actuators.heater_active else 0.0
             fan_rh_drop = 6.5 * (z.actuators.ventilation_fan_pct / 100.0)

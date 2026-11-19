@@ -128,15 +128,15 @@ EMBER_DARK_CSS = (
     "<style>"
     "@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');"
     ":root {"
-    "  --bg-main: rgb(13, 14, 17);"
-    "  --bg-sidebar: rgb(17, 18, 22);"
-    "  --bg-card: rgb(21, 23, 28);"
-    "  --bg-input: rgb(25, 27, 34);"
-    "  --border-subtle: rgb(36, 39, 48);"
-    "  --text-primary: rgb(244, 245, 247);"
-    "  --text-secondary: rgb(160, 168, 182);"
-    "  --text-muted: rgb(110, 118, 132);"
-    "  --accent-blue: rgb(59, 130, 246);"
+    "  --bg-main: rgb(10, 16, 13);"
+    "  --bg-sidebar: rgb(13, 21, 17);"
+    "  --bg-card: rgb(17, 27, 22);"
+    "  --bg-input: rgb(22, 34, 28);"
+    "  --border-subtle: rgb(35, 54, 44);"
+    "  --text-primary: rgb(240, 247, 244);"
+    "  --text-secondary: rgb(158, 181, 169);"
+    "  --text-muted: rgb(107, 130, 118);"
+    "  --accent-blue: rgb(20, 184, 166);"
     "  --accent-green: rgb(16, 185, 129);"
     "  --accent-amber: rgb(245, 158, 11);"
     "  --accent-rose: rgb(244, 63, 94);"
@@ -147,7 +147,7 @@ EMBER_DARK_CSS = (
     "  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;"
     "}"
     "[data-testid='stHeader'] {"
-    "  background-color: rgba(13, 14, 17, 0.88) !important;"
+    "  background-color: rgba(10, 16, 13, 0.88) !important;"
     "  backdrop-filter: blur(8px) !important;"
     "  border-bottom: 1px solid var(--border-subtle) !important;"
     "}"
@@ -173,8 +173,8 @@ EMBER_DARK_CSS = (
     "  max-width: 1440px !important;"
     "}"
     "[data-testid='stVerticalBlockBorderWrapper'] {"
-    "  background-color: rgb(21, 23, 28) !important;"
-    "  border: 1px solid rgb(36, 39, 48) !important;"
+    "  background-color: rgb(17, 27, 22) !important;"
+    "  border: 1px solid rgb(35, 54, 44) !important;"
     "  border-radius: 12px !important;"
     "  padding: 16px 18px !important;"
     "  margin-bottom: 14px !important;"
@@ -194,16 +194,16 @@ EMBER_DARK_CSS = (
     "  border-radius: 8px !important;"
     "}"
     "div[data-baseweb='popover'] > div, ul[role='listbox'], li[role='option'] {"
-    "  background-color: rgb(24, 26, 33) !important;"
+    "  background-color: rgb(19, 30, 24) !important;"
     "  color: var(--text-primary) !important;"
     "}"
     "li[role='option']:hover {"
-    "  background-color: rgb(38, 42, 54) !important;"
+    "  background-color: rgb(29, 46, 37) !important;"
     "}"
     ".stButton > button, .stDownloadButton > button, [data-testid='stPopover'] > div > button {"
-    "  background-color: rgb(25, 28, 35) !important;"
+    "  background-color: rgb(21, 33, 27) !important;"
     "  color: var(--text-primary) !important;"
-    "  border: 1px solid var(--border-subtle) !important;"
+    "  border: 1px solid rgb(38, 60, 49) !important;"
     "  border-radius: 8px !important;"
     "  font-size: 12.5px !important;"
     "  font-weight: 500 !important;"
@@ -212,8 +212,8 @@ EMBER_DARK_CSS = (
     "  white-space: nowrap !important;"
     "}"
     ".ember-feedback {"
-    "  background-color: rgba(16, 185, 129, 0.12);"
-    "  border: 1px solid rgba(16, 185, 129, 0.42);"
+    "  background-color: rgba(16, 185, 129, 0.14);"
+    "  border: 1px solid rgba(16, 185, 129, 0.45);"
     "  border-left: 3px solid rgb(16, 185, 129);"
     "  border-radius: 10px;"
     "  padding: 10px 14px;"
@@ -222,25 +222,29 @@ EMBER_DARK_CSS = (
     "  margin-bottom: 12px;"
     "}"
     ".ember-mini-stat {"
-    "  background-color: rgb(18, 20, 25);"
-    "  border: 1px solid rgb(36, 39, 48);"
+    "  background-color: rgb(17, 27, 22);"
+    "  border: 1px solid rgb(35, 54, 44);"
     "  border-radius: 10px;"
     "  padding: 10px 12px;"
     "  margin-bottom: 10px;"
     "}"
     ".stButton > button:hover, .stDownloadButton > button:hover, [data-testid='stPopover'] > div > button:hover {"
-    "  background-color: rgb(35, 39, 49) !important;"
-    "  border-color: rgb(75, 85, 99) !important;"
+    "  background-color: rgb(29, 46, 37) !important;"
+    "  border-color: rgb(16, 185, 129) !important;"
     "  color: rgb(255, 255, 255) !important;"
     "  white-space: normal !important;"
     "  height: auto !important;"
     "  z-index: 20 !important;"
     "}"
     ".stButton > button[kind='primary'] {"
-    "  background: linear-gradient(180deg, rgb(59, 130, 246) 0%, rgb(37, 99, 235) 100%) !important;"
-    "  border-color: rgb(59, 130, 246) !important;"
+    "  background: linear-gradient(180deg, rgb(16, 185, 129) 0%, rgb(5, 150, 105) 100%) !important;"
+    "  border-color: rgb(16, 185, 129) !important;"
     "  color: rgb(255, 255, 255) !important;"
     "  font-weight: 600 !important;"
+    "}"
+    ".stButton > button[kind='primary']:hover {"
+    "  background: linear-gradient(180deg, rgb(52, 211, 153) 0%, rgb(16, 185, 129) 100%) !important;"
+    "  border-color: rgb(52, 211, 153) !important;"
     "}"
     "div[role='radiogroup'] {"
     "  gap: 4px !important;"
@@ -254,11 +258,11 @@ EMBER_DARK_CSS = (
     "  width: 100% !important;"
     "}"
     "div[role='radiogroup'] > label:hover {"
-    "  background-color: rgb(26, 28, 35) !important;"
+    "  background-color: rgb(22, 34, 28) !important;"
     "}"
     "div[role='radiogroup'] > label[data-checked='true'], div[role='radiogroup'] > label:has(input:checked) {"
-    "  background-color: rgb(31, 34, 43) !important;"
-    "  border-color: rgb(52, 57, 70) !important;"
+    "  background-color: rgb(25, 41, 33) !important;"
+    "  border-color: rgb(35, 54, 44) !important;"
     "}"
     "div[role='radiogroup'] > label p {"
     "  color: var(--text-primary) !important;"
@@ -266,7 +270,7 @@ EMBER_DARK_CSS = (
     "  font-weight: 500 !important;"
     "}"
     ".ember-header {"
-    "  background: linear-gradient(180deg, rgb(23, 25, 31) 0%, rgb(18, 20, 25) 100%);"
+    "  background: linear-gradient(180deg, rgb(20, 31, 25) 0%, rgb(15, 24, 19) 100%);"
     "  border: 1px solid var(--border-subtle);"
     "  border-radius: 14px;"
     "  padding: 18px 22px;"
@@ -309,7 +313,7 @@ EMBER_DARK_CSS = (
     "  font-weight: 600;"
     "}"
     ".ember-card {"
-    "  background: linear-gradient(180deg, rgb(24, 26, 32) 0%, rgb(19, 21, 26) 100%);"
+    "  background: linear-gradient(180deg, rgb(20, 32, 26) 0%, rgb(16, 25, 20) 100%);"
     "  border: 1px solid var(--border-subtle);"
     "  border-radius: 14px;"
     "  padding: 18px 20px;"
@@ -346,9 +350,9 @@ EMBER_DARK_CSS = (
     "  letter-spacing: -0.2px;"
     "}"
     ".ember-note {"
-    "  background-color: rgb(18, 20, 25);"
-    "  border: 1px solid var(--border-subtle);"
-    "  border-left: 3px solid var(--accent-blue);"
+    "  background-color: rgb(15, 25, 20);"
+    "  border: 1px solid rgb(35, 54, 44);"
+    "  border-left: 3px solid rgb(16, 185, 129);"
     "  border-radius: 8px;"
     "  padding: 10px 14px;"
     "  font-size: 12.8px;"
@@ -361,8 +365,9 @@ EMBER_DARK_CSS = (
     "  color: var(--text-primary);"
     "}"
     ".ember-scenario-box {"
-    "  background-color: rgb(22, 24, 30);"
-    "  border: 1px solid var(--border-subtle);"
+    "  background-color: rgb(15, 25, 20);"
+    "  border: 1px solid rgb(35, 54, 44);"
+    "  border-left: 3px solid rgb(16, 185, 129);"
     "  border-radius: 10px;"
     "  padding: 11px 13px;"
     "  font-size: 12px;"
@@ -387,7 +392,7 @@ EMBER_DARK_CSS = (
     "  font-size: 14px;"
     "  font-weight: 700;"
     "  letter-spacing: 0.5px;"
-    "  background: linear-gradient(90deg, rgb(90, 100, 118) 0%, rgb(255, 255, 255) 50%, rgb(90, 100, 118) 100%);"
+    "  background: linear-gradient(90deg, rgba(16, 185, 129, 0.35) 0%, rgb(52, 211, 153) 35%, rgb(255, 255, 255) 50%, rgb(45, 212, 191) 65%, rgba(16, 185, 129, 0.35) 100%);"
     "  background-size: 200% auto;"
     "  -webkit-background-clip: text;"
     "  -webkit-text-fill-color: transparent;"
@@ -402,7 +407,7 @@ EMBER_DARK_CSS = (
     ".ember-table th {"
     "  text-align: left;"
     "  padding: 10px 12px;"
-    "  background-color: rgb(25, 27, 34);"
+    "  background-color: rgb(22, 34, 28);"
     "  color: var(--text-secondary);"
     "  font-weight: 600;"
     "  font-size: 12px;"
@@ -410,11 +415,11 @@ EMBER_DARK_CSS = (
     "}"
     ".ember-table td {"
     "  padding: 10px 12px;"
-    "  border-bottom: 1px solid rgb(28, 31, 38);"
+    "  border-bottom: 1px solid rgb(28, 43, 35);"
     "  color: var(--text-primary);"
     "}"
     ".ember-table tr:hover td {"
-    "  background-color: rgb(24, 27, 34);"
+    "  background-color: rgb(22, 34, 28);"
     "}"
     ".dot-green { display:inline-block; width:8px; height:8px; border-radius:50%; background:rgb(16, 185, 129); margin-right:6px; }"
     ".dot-amber { display:inline-block; width:8px; height:8px; border-radius:50%; background:rgb(245, 158, 11); margin-right:6px; }"
@@ -425,9 +430,9 @@ EMBER_DARK_CSS = (
 
 BRAND_SVG = (
     "<svg width='28' height='28' viewBox='0 0 32 32' fill='none' xmlns='http://www.w3.org/2000/svg'>"
-    "<circle cx='16' cy='16' r='14' fill='rgb(244, 245, 247)'/>"
-    "<path d='M10 21C10 14.5 15.5 10 22 10C22 16.5 17.5 22 10 21Z' fill='rgb(13, 14, 17)'/>"
-    "<path d='M13 19L20 12' stroke='rgb(244, 245, 247)' stroke-width='2' stroke-linecap='round'/>"
+    "<circle cx='16' cy='16' r='14' fill='rgb(16, 185, 129)'/>"
+    "<path d='M10 21C10 14.5 15.5 10 22 10C22 16.5 17.5 22 10 21Z' fill='rgb(10, 16, 13)'/>"
+    "<path d='M13 19L20 12' stroke='rgb(240, 247, 244)' stroke-width='2' stroke-linecap='round'/>"
     "</svg>"
 )
 
@@ -501,24 +506,25 @@ def reload_farm_with_specs(specs: List[ZoneSpec]) -> None:
 
 
 DARK_MAP_POS_SCALE = [
-    [0.0, "rgb(30, 58, 138)"],
-    [0.5, "rgb(13, 148, 136)"],
-    [1.0, "rgb(5, 150, 105)"],
+    [0.0, "rgb(20, 54, 66)"],
+    [0.45, "rgb(15, 118, 110)"],
+    [1.0, "rgb(16, 185, 129)"],
 ]
 
 DARK_MAP_WARN_SCALE = [
-    [0.0, "rgb(30, 58, 138)"],
+    [0.0, "rgb(22, 78, 99)"],
     [0.5, "rgb(180, 83, 9)"],
     [1.0, "rgb(190, 18, 60)"],
 ]
 
 
-def sync_controls_ui_from_farm(target_zone: str, force: bool = False) -> dict:
+def sync_controls_ui_from_farm(target_zone: str, force: bool = False) -> tuple[dict, bool]:
     farm: Farm = st.session_state.farm
     zone_ids = list(farm.zones.keys())
     if target_zone != "ALL" and target_zone not in farm.zones:
         target_zone = "ALL"
     ref_zone = farm.zones[zone_ids[0]] if target_zone == "ALL" else farm.zones[target_zone]
+    did_resync = False
     if "ctrl_ui" not in st.session_state:
         st.session_state.ctrl_ui = {
             "target_zone": target_zone,
@@ -538,6 +544,7 @@ def sync_controls_ui_from_farm(target_zone: str, force: bool = False) -> dict:
         }
         st.session_state.ctrl_synced_zone = target_zone
         st.session_state.ctrl_needs_resync = False
+        did_resync = True
     elif force or st.session_state.get("ctrl_needs_resync", False) or st.session_state.get("ctrl_synced_zone") != target_zone:
         ui = st.session_state.ctrl_ui
         ui["target_zone"] = target_zone
@@ -553,7 +560,8 @@ def sync_controls_ui_from_farm(target_zone: str, force: bool = False) -> dict:
         ui["co2"] = bool(ref_zone.actuators.co2_enrichment_active)
         st.session_state.ctrl_synced_zone = target_zone
         st.session_state.ctrl_needs_resync = False
-    return st.session_state.ctrl_ui
+        did_resync = True
+    return st.session_state.ctrl_ui, did_resync
 
 
 def compute_delta_str(key: str, unit: str = "", decimals: int = 1) -> tuple[str, str]:
@@ -589,9 +597,10 @@ def build_user_friendly_recommendations(zones_flat: List[dict], agg: dict) -> Li
             "zone_id": tr("Water Tank", "Bể chứa"),
             "target_zone": "ALL",
             "action_type": "fix_low_reservoir",
+            "action_key": "fix_low_reservoir",
             "title": tr("Low Water Tank Reserve", "Mực nước bể chứa thấp"),
             "detail": tr("Main irrigation reservoir is running low.", "Lượng nước dự trữ trong bể chính đang xuống thấp."),
-            "recommendation": tr("Refill the water tank by +20,000 L immediately.", "Bơm bổ sung ngay +20,000 Lít nước vào bể chứa."),
+            "recommendation": tr("Refill the water tank by +40,000 L immediately.", "Bơm bổ sung ngay +40,000 Lít nước vào bể chứa."),
         })
 
     for z in zones_flat:
@@ -603,7 +612,8 @@ def build_user_friendly_recommendations(zones_flat: List[dict], agg: dict) -> Li
         dis = z["disease_risk_pct"]
         nit = z["nitrogen_mg_kg"]
 
-        dry_thresh = max(18.0, prof.optimal_moisture_min_pct - 4.0)
+        s_fc = SOIL_HYDRAULIC_TABLE.get(str(z.get("soil_type", "loam")).lower(), SOIL_HYDRAULIC_TABLE["loam"]).field_capacity_pct
+        dry_thresh = min(s_fc - 2.0, max(18.0, prof.optimal_moisture_min_pct - 4.0))
         wet_thresh = prof.optimal_moisture_max_pct + 6.0
         heat_thresh = max(32.5, prof.optimal_temp_max_c + 3.0)
         cold_thresh = min(13.0, prof.optimal_temp_min_c - 3.0)
@@ -637,7 +647,7 @@ def build_user_friendly_recommendations(zones_flat: List[dict], agg: dict) -> Li
                 "action_type": "fix_heat_stress",
                 "title": f"{tr('High Heat Stress', 'Căng thẳng nhiệt độ cao')} — {temp:.1f}°C",
                 "detail": tr("High air temperature is causing rapid leaf water loss.", "Nhiệt độ không khí cao làm lá cây mất nước rất nhanh."),
-                "recommendation": tr("Deploy Shade Net to 70%, turn on Cooling Mist and Fans.", "Kéo lưới che nắng 70%, bật phun sương và quạt làm mát."),
+                "recommendation": tr("Deploy Shade Net to 75%, turn on Cooling Mist and 85% Fans.", "Kéo lưới che nắng 75%, bật phun sương và quạt 85%."),
             })
         elif temp < cold_thresh:
             recs.append({
@@ -726,8 +736,8 @@ def apply_scaled_watering(target_zone: str, base_pct_boost: float, method: str =
 def apply_single_remedy_no_tick(action_type: str, target_zone: str) -> str:
     farm: Farm = st.session_state.farm
     if action_type == "fix_low_reservoir":
-        farm.apply_action("refill_reservoir", {"liters": 20000.0}, "ALL")
-        return tr("Refilled main water reservoir by +20,000 L.", "Đã bơm bổ sung +20,000 Lít nước vào bể chứa.")
+        farm.apply_action("refill_reservoir", {"liters": 40000.0}, "ALL")
+        return tr("Refilled main water reservoir by +40,000 L.", "Đã bơm bổ sung +40,000 Lít nước vào bể chứa.")
     if action_type == "fix_dry_soil":
         targets = list(farm.zones.values()) if target_zone == "ALL" else [farm.zones[target_zone]]
         avg_liters = 0.0
@@ -743,22 +753,40 @@ def apply_single_remedy_no_tick(action_type: str, target_zone: str) -> str:
         farm.apply_action("drain_excess_water", {}, target_zone)
         return tr(f"Closed rain roof 100%, boosted fans, and drained excess water in {target_zone}.", f"Đã đóng mái che mưa 100%, bật quạt và thoát nước dư tại {target_zone}.")
     if action_type == "fix_heat_stress":
-        farm.apply_action("set_shade", {"shade_pct": 70.0}, target_zone)
+        farm.apply_action("set_shade", {"shade_pct": 75.0}, target_zone)
         farm.apply_action("set_misting", {"active": True}, target_zone)
-        farm.apply_action("set_ventilation", {"fan_pct": 70.0}, target_zone)
-        return tr(f"Deployed 70% shade, cooling mist, and 70% fans for {target_zone}.", f"Đã kéo lưới che nắng 70%, bật phun sương & quạt 70% cho {target_zone}.")
+        farm.apply_action("set_ventilation", {"fan_pct": 85.0}, target_zone)
+        return tr(f"Deployed 75% shade, cooling mist, and 85% fans for {target_zone}.", f"Đã kéo lưới che nắng 75%, bật phun sương & quạt 85% cho {target_zone}.")
     if action_type == "fix_cold_stress":
-        farm.apply_action("set_heater", {"active": True, "boost_c": 8.0}, target_zone)
-        farm.apply_action("set_rain_cover", {"rain_cover_pct": 80.0}, target_zone)
-        return tr(f"Enabled frost heater +8°C and 80% cover for {target_zone}.", f"Đã bật máy sưởi +8°C và đóng mái che 80% cho {target_zone}.")
+        targets = list(farm.zones.values()) if target_zone == "ALL" else [farm.zones[target_zone]]
+        max_boost = 8.0
+        for z in targets:
+            prof = get_crop_profile(z.crop.crop_type)
+            needed_boost = max(8.0, round(max(16.0, prof.optimal_temp_min_c + 1.0) - farm.environment.temperature_c, 1))
+            max_boost = max(max_boost, needed_boost)
+            farm.apply_action("set_heater", {"active": True, "boost_c": needed_boost}, z.zone_id)
+            farm.apply_action("set_rain_cover", {"rain_cover_pct": 80.0}, z.zone_id)
+        return tr(f"Enabled frost heater +{max_boost:.1f}°C and 80% cover for {target_zone}.", f"Đã bật máy sưởi +{max_boost:.1f}°C và đóng mái che 80% cho {target_zone}.")
     if action_type == "fix_low_nitrogen":
-        farm.apply_action("fertilize", {"preset": "balanced_npk_20_20_20"}, target_zone)
+        targets = list(farm.zones.values()) if target_zone == "ALL" else [farm.zones[target_zone]]
+        for z in targets:
+            needed_n = max(32.0, round(104.0 - z.nutrient.nitrogen_mg_kg, 1))
+            if needed_n <= 32.0:
+                farm.apply_action("fertilize", {"preset": "balanced_npk_20_20_20"}, z.zone_id)
+            else:
+                farm.apply_action("fertilize", {"n": needed_n, "p": 18.0, "k": 22.0}, z.zone_id)
         return tr(f"Applied Balanced NPK 20-20-20 fertilizer to {target_zone}.", f"Đã bón phân cân bằng NPK 20-20-20 cho {target_zone}.")
     if action_type == "fix_low_ph":
-        farm.apply_action("adjust_ph", {"lime_kg": 3.0, "sulfur_kg": 0.0}, target_zone)
+        targets = list(farm.zones.values()) if target_zone == "ALL" else [farm.zones[target_zone]]
+        for z in targets:
+            lime_kg = max(3.0, round((6.3 - z.nutrient.ph) / 0.20, 1))
+            farm.apply_action("adjust_ph", {"lime_kg": lime_kg, "sulfur_kg": 0.0}, z.zone_id)
         return tr(f"Applied agricultural lime to raise soil pH in {target_zone}.", f"Đã bón vôi nâng độ pH đất tại {target_zone}.")
     if action_type == "fix_high_ph":
-        farm.apply_action("adjust_ph", {"lime_kg": 0.0, "sulfur_kg": 2.5}, target_zone)
+        targets = list(farm.zones.values()) if target_zone == "ALL" else [farm.zones[target_zone]]
+        for z in targets:
+            sulfur_kg = max(2.5, round((z.nutrient.ph - 6.3) / 0.22, 1))
+            farm.apply_action("adjust_ph", {"lime_kg": 0.0, "sulfur_kg": sulfur_kg}, z.zone_id)
         return tr(f"Applied elemental sulfur to lower soil pH in {target_zone}.", f"Đã bón lưu huỳnh hạ độ pH đất tại {target_zone}.")
     if action_type == "fix_fungal_risk":
         farm.apply_action("apply_fungicide", {}, target_zone)
@@ -1039,7 +1067,7 @@ def render_overview_page() -> None:
                 z=z_mat,
                 text=text_mat,
                 texttemplate="%{text}",
-                textfont={"size": 12, "color": "rgb(244, 245, 247)"},
+                textfont={"size": 12, "color": "rgb(240, 247, 244)"},
                 colorscale=colorscale,
                 showscale=True,
                 xgap=6,
@@ -1050,9 +1078,9 @@ def render_overview_page() -> None:
         fig_map.update_layout(
             height=320,
             margin=dict(l=20, r=20, t=16, b=20),
-            paper_bgcolor="rgb(21, 23, 28)",
-            plot_bgcolor="rgb(21, 23, 28)",
-            font=dict(color="rgb(244, 245, 247)", family="Inter, sans-serif", size=12),
+            paper_bgcolor="rgb(17, 27, 22)",
+            plot_bgcolor="rgb(17, 27, 22)",
+            font=dict(color="rgb(240, 247, 244)", family="Inter, sans-serif", size=12),
             xaxis=dict(
                 tickvals=list(range(max_c)),
                 ticktext=[f"{tr('Column', 'Cột')} {c + 1}" for c in range(max_c)],
@@ -1098,8 +1126,8 @@ def render_overview_page() -> None:
                 f"<div class='ember-card' style='padding:13px 16px; margin-bottom:6px;'>"
                 f"<div style='font-size:13.5px; font-weight:600; margin-bottom:4px;'>"
                 f"<span class='{dot_cls}'></span>{al['zone_id']} — {al['title']}</div>"
-                f"<div style='font-size:12.5px; color:rgb(160,168,182); margin-bottom:4px;'>{al['detail']}</div>"
-                f"<div style='font-size:12px; color:rgb(59,130,246); font-weight:500;'>"
+                f"<div style='font-size:12.5px; color:rgb(158,181,169); margin-bottom:4px;'>{al['detail']}</div>"
+                f"<div style='font-size:12px; color:rgb(20,184,166); font-weight:500;'>"
                 f"{tr('Recommended action', 'Hành động đề xuất')}: {al['recommendation']}</div>"
                 f"</div>"
             )
@@ -1152,24 +1180,46 @@ def render_controls_page() -> None:
 
     st.markdown(f"<div class='ember-section-title'>{tr('Farm Action Center', 'Trung tâm Điều khiển Nông trại')}</div>", unsafe_allow_html=True)
 
-    cur_saved_target = st.session_state.get("ctrl_ui", {}).get("target_zone", "ALL")
-    if cur_saved_target != "ALL" and cur_saved_target not in farm.zones:
-        cur_saved_target = "ALL"
-
     target_options = ["ALL"] + zone_ids
     target_labels = {
         z: (tr("All Plots", "Toàn bộ các phân khu") if z == "ALL" else f"{z} — {farm.zones[z].zone_name} · {farm.zones[z].crop.crop_type}")
         for z in target_options
     }
+    if "w_ctrl_target_zone" not in st.session_state or st.session_state.w_ctrl_target_zone not in target_options:
+        cur_saved_target = st.session_state.get("ctrl_ui", {}).get("target_zone", "ALL")
+        st.session_state.w_ctrl_target_zone = cur_saved_target if cur_saved_target in target_options else "ALL"
+
     target_zone = st.selectbox(
         tr("Target Plot", "Phân khu áp dụng"),
         options=target_options,
-        index=target_options.index(cur_saved_target) if cur_saved_target in target_options else 0,
         format_func=lambda z: target_labels[z],
+        key="w_ctrl_target_zone",
         help=tr("Choose whether to apply your control commands to the entire farm or to one specific plot.", "Chọn áp dụng thao tác cho toàn bộ nông trại hoặc chỉ một phân khu riêng biệt."),
     )
-    ui = sync_controls_ui_from_farm(target_zone, force=(target_zone != st.session_state.get("ctrl_synced_zone")))
+    ui, did_resync = sync_controls_ui_from_farm(target_zone, force=(target_zone != st.session_state.get("ctrl_synced_zone")))
     ui["target_zone"] = target_zone
+
+    climate_widget_map = {
+        "w_ctrl_shade": "shade",
+        "w_ctrl_rain": "rain",
+        "w_ctrl_fan": "fan",
+        "w_ctrl_light": "light",
+        "w_ctrl_mulch": "mulch",
+        "w_ctrl_mist": "mist",
+        "w_ctrl_wind": "wind",
+        "w_ctrl_heat": "heat",
+        "w_ctrl_co2": "co2",
+        "w_ctrl_auto": "auto",
+    }
+    for wk, uk in climate_widget_map.items():
+        if did_resync or wk not in st.session_state:
+            st.session_state[wk] = ui[uk]
+    if "w_ctrl_irrig_liters" not in st.session_state:
+        st.session_state["w_ctrl_irrig_liters"] = int(ui["irrig_liters"])
+    if "w_ctrl_irrig_method" not in st.session_state:
+        st.session_state["w_ctrl_irrig_method"] = ui["irrig_method"]
+    if "w_ctrl_fert_preset" not in st.session_state:
+        st.session_state["w_ctrl_fert_preset"] = ui["fert_preset"]
 
     ref_zone = farm.zones[zone_ids[0]] if target_zone == "ALL" else farm.zones[target_zone]
     zones_flat = [z.flat_summary() for z in farm.zones.values()]
@@ -1197,7 +1247,7 @@ def render_controls_page() -> None:
         target_m_range = f"{prof.optimal_moisture_min_pct:.0f}–{prof.optimal_moisture_max_pct:.0f}%"
         target_t_range = f"{prof.optimal_temp_min_c:.0f}–{prof.optimal_temp_max_c:.0f}°C"
 
-    st.markdown(f"<div style='font-size:12px; font-weight:600; color:rgb(160,168,182); margin:6px 0 6px 0; text-transform:uppercase; letter-spacing:0.4px;'>{tr('Live Plot Telemetry & Optimal Targets', 'Thông số Trực tiếp & Ngưỡng Tối ưu')}</div>", unsafe_allow_html=True)
+    st.markdown(f"<div style='font-size:12px; font-weight:600; color:rgb(158,181,169); margin:6px 0 6px 0; text-transform:uppercase; letter-spacing:0.4px;'>{tr('Live Plot Telemetry & Optimal Targets', 'Thông số Trực tiếp & Ngưỡng Tối ưu')}</div>", unsafe_allow_html=True)
     s1, s2, s3, s4, s5 = st.columns(5)
     stat_items = [
         (s1, tr("Soil Moisture", "Độ ẩm đất"), f"{disp_m:.1f}%", f"{tr('Target', 'Mục tiêu')}: {target_m_range}"),
@@ -1210,9 +1260,9 @@ def render_controls_page() -> None:
         with col_obj:
             st.markdown(
                 f"<div class='ember-mini-stat'>"
-                f"<div style='font-size:11.5px; color:rgb(160,168,182);'>{lbl}</div>"
-                f"<div style='font-size:19px; font-weight:700; color:rgb(244,245,247); margin:2px 0;'>{val_txt}</div>"
-                f"<div style='font-size:11px; color:rgb(110,118,132);'>{tgt_txt}</div>"
+                f"<div style='font-size:11.5px; color:rgb(158,181,169);'>{lbl}</div>"
+                f"<div style='font-size:19px; font-weight:700; color:rgb(240,247,244); margin:2px 0;'>{val_txt}</div>"
+                f"<div style='font-size:11px; color:rgb(107,130,118);'>{tgt_txt}</div>"
                 f"</div>",
                 unsafe_allow_html=True,
             )
@@ -1227,7 +1277,7 @@ def render_controls_page() -> None:
         f"{tr('Heater', 'Sưởi')} {'ON' if ref_zone.actuators.heater_active else 'OFF'} · "
         f"{tr('Auto-Pilot', 'Tự động')} {'ON' if ref_zone.actuators.auto_control_enabled else 'OFF'}"
     )
-    st.markdown(f"<div style='font-size:12px; color:rgb(160,168,182); margin-bottom:10px;'>{equip_line}</div>", unsafe_allow_html=True)
+    st.markdown(f"<div style='font-size:12px; color:rgb(158,181,169); margin-bottom:10px;'>{equip_line}</div>", unsafe_allow_html=True)
 
     fb = st.session_state.get("last_action_feedback", "")
     if fb:
@@ -1237,7 +1287,7 @@ def render_controls_page() -> None:
     plot_alerts = build_user_friendly_recommendations(scoped_zones, agg)
     actionable_alerts = [a for a in plot_alerts if a.get("action_type", "none") != "none"]
     if actionable_alerts:
-        st.markdown(f"<div style='font-size:13px; font-weight:600; color:rgb(244,245,247); margin:4px 0 8px 0;'>{tr('Active Plot Alerts & 1-Click Remedies', 'Cảnh báo & Khắc phục Nhanh 1 Chạm')}</div>", unsafe_allow_html=True)
+        st.markdown(f"<div style='font-size:13px; font-weight:600; color:rgb(240,247,244); margin:4px 0 8px 0;'>{tr('Active Plot Alerts & 1-Click Remedies', 'Cảnh báo & Khắc phục Nhanh 1 Chạm')}</div>", unsafe_allow_html=True)
         if len(actionable_alerts) > 1:
             if st.button(
                 tr("Resolve All Active Alerts", "Khắc phục toàn bộ cảnh báo"),
@@ -1254,7 +1304,7 @@ def render_controls_page() -> None:
                 st.markdown(
                     f"<div class='ember-card' style='padding:10px 14px; margin-bottom:8px;'>"
                     f"<div style='font-size:13px; font-weight:600;'><span class='{dot_cls}'></span>{al['zone_id']} — {al['title']}</div>"
-                    f"<div style='font-size:12px; color:rgb(59,130,246); margin-top:2px;'>{al['recommendation']}</div>"
+                    f"<div style='font-size:12px; color:rgb(20,184,166); margin-top:2px;'>{al['recommendation']}</div>"
                     f"</div>",
                     unsafe_allow_html=True,
                 )
@@ -1277,6 +1327,7 @@ def render_controls_page() -> None:
             with qp1:
                 if st.button(tr("Light +4%", "Tưới nhẹ +4%"), width="stretch", help=tr("Apply light watering scaled to plot area.", "Tưới nhẹ tự động theo diện tích.")):
                     ui["irrig_liters"] = 250
+                    st.session_state.pop("w_ctrl_irrig_liters", None)
                     tot_l = apply_scaled_watering(target_zone, 4.0, ui["irrig_method"])
                     advance_simulation_tick(dt_minutes=10)
                     st.session_state.last_action_feedback = tr(f"Applied Light watering — {tot_l:.0f} L total to {target_zone}.", f"Đã tưới nhẹ — {tot_l:.0f} Lít cho {target_zone}.")
@@ -1285,6 +1336,7 @@ def render_controls_page() -> None:
             with qp2:
                 if st.button(tr("Standard +8%", "Tưới vừa +8%"), width="stretch", help=tr("Apply standard watering scaled to plot area and crop target.", "Tưới vừa theo diện tích và nhu cầu cây.")):
                     ui["irrig_liters"] = 450
+                    st.session_state.pop("w_ctrl_irrig_liters", None)
                     tot_l = apply_scaled_watering(target_zone, 8.0, ui["irrig_method"])
                     advance_simulation_tick(dt_minutes=10)
                     st.session_state.last_action_feedback = tr(f"Applied Standard watering — {tot_l:.0f} L total to {target_zone}.", f"Đã tưới vừa — {tot_l:.0f} Lít cho {target_zone}.")
@@ -1293,6 +1345,7 @@ def render_controls_page() -> None:
             with qp3:
                 if st.button(tr("Deep +14%", "Tưới đẫm +14%"), width="stretch", help=tr("Apply deep watering scaled to plot area and crop target.", "Tưới đẫm theo diện tích và nhu cầu cây.")):
                     ui["irrig_liters"] = 750
+                    st.session_state.pop("w_ctrl_irrig_liters", None)
                     tot_l = apply_scaled_watering(target_zone, 14.0, ui["irrig_method"])
                     advance_simulation_tick(dt_minutes=10)
                     st.session_state.last_action_feedback = tr(f"Applied Deep watering — {tot_l:.0f} L total to {target_zone}.", f"Đã tưới đẫm — {tot_l:.0f} Lít cho {target_zone}.")
@@ -1303,8 +1356,8 @@ def render_controls_page() -> None:
                 tr("Water Volume in Liters", "Lượng nước tưới tính bằng Lít"),
                 min_value=50,
                 max_value=3000,
-                value=int(ui["irrig_liters"]),
                 step=50,
+                key="w_ctrl_irrig_liters",
                 help=tr("Amount of water drawn from the main reservoir.", "Lượng nước lấy từ bể chứa chính."),
             )
             ui["irrig_liters"] = int(irrig_liters)
@@ -1319,8 +1372,8 @@ def render_controls_page() -> None:
             irrig_method = st.selectbox(
                 tr("Delivery Method", "Phương pháp cấp nước"),
                 options=method_keys,
-                index=method_keys.index(ui["irrig_method"]) if ui["irrig_method"] in method_keys else 0,
                 format_func=lambda m: method_labels[m],
+                key="w_ctrl_irrig_method",
             )
             ui["irrig_method"] = irrig_method
 
@@ -1339,6 +1392,12 @@ def render_controls_page() -> None:
                     st.session_state.last_action_feedback = tr(f"Drained excess water & closed rain roof in {target_zone}.", f"Đã thoát nước dư thừa & đóng mái che tại {target_zone}.")
                     st.session_state.ctrl_needs_resync = True
                     st.rerun()
+            if st.button(tr("Refill Water Tank", "Bơm đầy bể chứa"), width="stretch", help=tr("Refill the main irrigation reservoir by +40,000 Liters.", "Bơm bổ sung +40,000 Lít nước vào bể chứa chính.")):
+                farm.apply_action("refill_reservoir", {"liters": 40000.0}, "ALL")
+                advance_simulation_tick(dt_minutes=10)
+                st.session_state.last_action_feedback = tr("Refilled main water reservoir by +40,000 L.", "Đã bơm bổ sung +40,000 Lít nước vào bể chứa.")
+                st.session_state.ctrl_needs_resync = True
+                st.rerun()
 
         with st.container(border=True):
             st.markdown(f"<div class='ember-section-title' style='margin-top:0;'>{tr('Nutrients, pH & Disease Protection', 'Dinh dưỡng, Độ pH & Phòng trừ Bệnh')}</div>", unsafe_allow_html=True)
@@ -1352,8 +1411,8 @@ def render_controls_page() -> None:
             selected_preset = st.selectbox(
                 tr("Fertilizer Formula", "Công thức phân bón"),
                 options=preset_keys,
-                index=preset_keys.index(ui["fert_preset"]) if ui["fert_preset"] in preset_keys else 0,
                 format_func=lambda k: preset_labels[k],
+                key="w_ctrl_fert_preset",
             )
             ui["fert_preset"] = selected_preset
 
@@ -1403,46 +1462,46 @@ def render_controls_page() -> None:
                 tr("Sun Shade Net Coverage %", "Mức kéo lưới che nắng %"),
                 min_value=0,
                 max_value=90,
-                value=int(ui["shade"]),
                 step=5,
+                key="w_ctrl_shade",
                 help=tr("Reduces intense sunlight, cools leaf temperature, and slows water loss.", "Giảm bức xạ nắng gắt, hạ nhiệt độ tán lá và giảm bốc hơi nước."),
             )
             rain_val = st.slider(
                 tr("Retractable Rain Roof %", "Mức đóng mái che mưa %"),
                 min_value=0,
                 max_value=100,
-                value=int(ui["rain"]),
                 step=10,
+                key="w_ctrl_rain",
                 help=tr("Blocks heavy rain from flooding soil and washing away nutrients.", "Ngăn mưa lớn gây ngập úng vùng rễ và rửa trôi phân bón."),
             )
             fan_val = st.slider(
                 tr("Ventilation Fan Speed %", "Tốc độ quạt thông gió %"),
                 min_value=0,
                 max_value=100,
-                value=int(ui["fan"]),
                 step=10,
+                key="w_ctrl_fan",
                 help=tr("Circulates air to cool the plot and dry wet leaves to stop fungal growth.", "Tăng lưu thông gió giúp hạ nhiệt và làm khô lá để ngừa bệnh nấm."),
             )
             light_val = st.slider(
                 tr("Supplemental Grow Light", "Cường độ đèn quang hợp bổ sung"),
                 min_value=0,
                 max_value=500,
-                value=int(ui["light"]),
                 step=50,
+                key="w_ctrl_light",
                 help=tr("Provides artificial photosynthetic light during cloudy days or evening hours.", "Bổ sung ánh sáng nhân tạo giúp cây quang hợp khi trời âm u."),
             )
 
             t_col1, t_col2 = st.columns(2)
             with t_col1:
-                mulch_on = st.toggle(tr("Surface Mulch Cover", "Phủ rơm giữ ẩm gốc"), value=bool(ui["mulch"]))
-                mist_on = st.toggle(tr("Cooling Mist Nozzles", "Béc phun sương làm mát"), value=bool(ui["mist"]))
-                wind_on = st.toggle(tr("Perimeter Windbreak Net", "Lưới chắn gió quanh vườn"), value=bool(ui["wind"]))
+                mulch_on = st.toggle(tr("Surface Mulch Cover", "Phủ rơm giữ ẩm gốc"), key="w_ctrl_mulch")
+                mist_on = st.toggle(tr("Cooling Mist Nozzles", "Béc phun sương làm mát"), key="w_ctrl_mist")
+                wind_on = st.toggle(tr("Perimeter Windbreak Net", "Lưới chắn gió quanh vườn"), key="w_ctrl_wind")
             with t_col2:
-                heat_on = st.toggle(tr("Frost Protection Heater", "Máy sưởi chống rét"), value=bool(ui["heat"]))
-                co2_on = st.toggle(tr("CO2 Growth Enrichment", "Bổ sung khí CO2"), value=bool(ui["co2"]))
+                heat_on = st.toggle(tr("Frost Protection Heater", "Máy sưởi chống rét"), key="w_ctrl_heat")
+                co2_on = st.toggle(tr("CO2 Growth Enrichment", "Bổ sung khí CO2"), key="w_ctrl_co2")
                 auto_on = st.toggle(
                     tr("Automatic Smart Control", "Chế độ tự động thông minh"),
-                    value=bool(ui["auto"]),
+                    key="w_ctrl_auto",
                     help=tr("When ON, the farm autopilot automatically adjusts irrigation, shade, fans, and misting during simulation ticks.", "Khi BẬT, hệ thống tự động điều chỉnh tưới, lưới che, quạt và phun sương theo thời tiết."),
                 )
 
@@ -1510,11 +1569,11 @@ def render_charts_page() -> None:
         fig1.update_layout(
             height=260,
             margin=dict(l=46, r=24, t=38, b=40),
-            paper_bgcolor="rgb(21, 23, 28)",
-            plot_bgcolor="rgb(21, 23, 28)",
-            font=dict(color="rgb(160, 168, 182)", size=11),
+            paper_bgcolor="rgb(17, 27, 22)",
+            plot_bgcolor="rgb(17, 27, 22)",
+            font=dict(color="rgb(158, 181, 169)", size=11),
             xaxis=dict(showgrid=False, automargin=True, nticks=6),
-            yaxis=dict(gridcolor="rgb(33, 36, 44)", automargin=True, title="%"),
+            yaxis=dict(gridcolor="rgb(29, 45, 37)", automargin=True, title="%"),
             legend=dict(orientation="h", y=1.14, x=0),
         )
         st.plotly_chart(fig1, key="plotly_chart_moisture", width="stretch", config={"displayModeBar": False})
@@ -1557,11 +1616,11 @@ def render_charts_page() -> None:
         fig2.update_layout(
             height=260,
             margin=dict(l=46, r=24, t=38, b=40),
-            paper_bgcolor="rgb(21, 23, 28)",
-            plot_bgcolor="rgb(21, 23, 28)",
-            font=dict(color="rgb(160, 168, 182)", size=11),
+            paper_bgcolor="rgb(17, 27, 22)",
+            plot_bgcolor="rgb(17, 27, 22)",
+            font=dict(color="rgb(158, 181, 169)", size=11),
             xaxis=dict(showgrid=False, automargin=True, nticks=6),
-            yaxis=dict(gridcolor="rgb(33, 36, 44)", automargin=True, title="°C"),
+            yaxis=dict(gridcolor="rgb(29, 45, 37)", automargin=True, title="°C"),
             legend=dict(orientation="h", y=1.14, x=0),
         )
         st.plotly_chart(fig2, key="plotly_chart_temp", width="stretch", config={"displayModeBar": False})
@@ -1585,17 +1644,17 @@ def render_charts_page() -> None:
             unsafe_allow_html=True,
         )
         fig3 = go.Figure()
-        fig3.add_trace(go.Scatter(x=x_time, y=df["avg_nitrogen_mg_kg"], name="Nitrogen", mode="lines", line=dict(color="rgb(59, 130, 246)", width=2.4, shape="spline")))
+        fig3.add_trace(go.Scatter(x=x_time, y=df["avg_nitrogen_mg_kg"], name="Nitrogen", mode="lines", line=dict(color="rgb(20, 184, 166)", width=2.4, shape="spline")))
         fig3.add_trace(go.Scatter(x=x_time, y=df["avg_potassium_mg_kg"], name="Potassium", mode="lines", line=dict(color="rgb(168, 85, 247)", width=2.0, shape="spline")))
         fig3.add_trace(go.Scatter(x=x_time, y=df["avg_phosphorus_mg_kg"], name="Phosphorus", mode="lines", line=dict(color="rgb(16, 185, 129)", width=2.0, shape="spline")))
         fig3.update_layout(
             height=260,
             margin=dict(l=46, r=24, t=38, b=40),
-            paper_bgcolor="rgb(21, 23, 28)",
-            plot_bgcolor="rgb(21, 23, 28)",
-            font=dict(color="rgb(160, 168, 182)", size=11),
+            paper_bgcolor="rgb(17, 27, 22)",
+            plot_bgcolor="rgb(17, 27, 22)",
+            font=dict(color="rgb(158, 181, 169)", size=11),
             xaxis=dict(showgrid=False, automargin=True, nticks=6),
-            yaxis=dict(gridcolor="rgb(33, 36, 44)", automargin=True, title="mg/kg"),
+            yaxis=dict(gridcolor="rgb(29, 45, 37)", automargin=True, title="mg/kg"),
             legend=dict(orientation="h", y=1.14, x=0),
         )
         st.plotly_chart(fig3, key="plotly_chart_npk", width="stretch", config={"displayModeBar": False})
@@ -1622,11 +1681,11 @@ def render_charts_page() -> None:
         fig4.update_layout(
             height=260,
             margin=dict(l=46, r=24, t=38, b=40),
-            paper_bgcolor="rgb(21, 23, 28)",
-            plot_bgcolor="rgb(21, 23, 28)",
-            font=dict(color="rgb(160, 168, 182)", size=11),
+            paper_bgcolor="rgb(17, 27, 22)",
+            plot_bgcolor="rgb(17, 27, 22)",
+            font=dict(color="rgb(158, 181, 169)", size=11),
             xaxis=dict(showgrid=False, automargin=True, nticks=6),
-            yaxis=dict(gridcolor="rgb(33, 36, 44)", automargin=True, title="%"),
+            yaxis=dict(gridcolor="rgb(29, 45, 37)", automargin=True, title="%"),
             legend=dict(orientation="h", y=1.14, x=0),
         )
         st.plotly_chart(fig4, key="plotly_chart_health", width="stretch", config={"displayModeBar": False})
@@ -1753,17 +1812,17 @@ def render_sensor_settings_page() -> None:
                 x=[f"{h:02d}:00" for h in hours_24],
                 y=[60.0 / v for v in cadence_vals],
                 name=tr("Readings per Hour", "Số lần đo mỗi giờ"),
-                marker_color=["rgb(16, 185, 129)" if 6 <= h < 18 else ("rgb(245, 158, 11)" if 18 <= h < 22 else "rgb(59, 130, 246)") for h in hours_24],
+                marker_color=["rgb(16, 185, 129)" if 6 <= h < 18 else ("rgb(245, 158, 11)" if 18 <= h < 22 else "rgb(20, 184, 166)") for h in hours_24],
             )
         )
         fig_s.update_layout(
             height=260,
             margin=dict(l=42, r=20, t=22, b=38),
-            paper_bgcolor="rgb(21, 23, 28)",
-            plot_bgcolor="rgb(21, 23, 28)",
-            font=dict(color="rgb(160, 168, 182)", size=11),
+            paper_bgcolor="rgb(17, 27, 22)",
+            plot_bgcolor="rgb(17, 27, 22)",
+            font=dict(color="rgb(158, 181, 169)", size=11),
             xaxis=dict(showgrid=False, automargin=True, nticks=8, title=tr("Hour of Day", "Giờ trong ngày")),
-            yaxis=dict(gridcolor="rgb(33, 36, 44)", automargin=True, title=tr("Readings / Hour", "Số lần đo / Giờ")),
+            yaxis=dict(gridcolor="rgb(29, 45, 37)", automargin=True, title=tr("Readings / Hour", "Số lần đo / Giờ")),
         )
         st.plotly_chart(fig_s, key="plotly_sensor_cadence", width="stretch", config={"displayModeBar": False})
         st.markdown(
@@ -1796,7 +1855,7 @@ def render_map_generator_page() -> None:
                 "greenhouse_hydro_farm.csv": tr("Enclosed smart greenhouse with high rain-roof protection and precise mist/drip irrigation.", "Nhà kính khép kín có mái che mưa toàn phần, tối ưu tưới nhỏ giọt và phun sương."),
             }
             chosen_preset = st.selectbox(tr("Built-in Farm Layouts", "Bản đồ mẫu tích hợp sẵn"), options=list(preset_maps.keys()), format_func=lambda k: preset_maps[k])
-            st.markdown(f"<div style='font-size:12.5px; color:rgb(160,168,182); margin-bottom:10px;'>{preset_desc[chosen_preset]}</div>", unsafe_allow_html=True)
+            st.markdown(f"<div style='font-size:12.5px; color:rgb(158,181,169); margin-bottom:10px;'>{preset_desc[chosen_preset]}</div>", unsafe_allow_html=True)
             if st.button(tr("Load Selected Layout", "Nạp bản đồ mẫu đã chọn"), type="primary", width="stretch"):
                 p_path = ROOT_DIR / "config" / "maps" / chosen_preset
                 specs = load_map_from_csv(p_path)
@@ -1804,7 +1863,7 @@ def render_map_generator_page() -> None:
                 st.session_state.last_action_feedback = tr(f"Loaded layout: {preset_maps[chosen_preset]}", f"Đã nạp bản đồ: {preset_maps[chosen_preset]}")
                 st.rerun()
 
-            st.markdown(f"<div style='border-top:1px solid rgb(36,39,48); margin:12px 0 8px 0; padding-top:8px; font-size:12.5px; font-weight:600; color:rgb(160,168,182);'>{tr('Or Import Custom .CSV File', 'Hoặc Nạp Tệp .CSV Riêng')}</div>", unsafe_allow_html=True)
+            st.markdown(f"<div style='border-top:1px solid rgb(35,54,44); margin:12px 0 8px 0; padding-top:8px; font-size:12.5px; font-weight:600; color:rgb(158,181,169);'>{tr('Or Import Custom .CSV File', 'Hoặc Nạp Tệp .CSV Riêng')}</div>", unsafe_allow_html=True)
             uploaded = st.file_uploader(tr("Upload .csv map file", "Tải tệp bản đồ .csv"), type=["csv"], label_visibility="collapsed")
             if uploaded is not None:
                 raw_text = uploaded.getvalue().decode("utf-8")
@@ -1852,8 +1911,9 @@ def render_map_generator_page() -> None:
                     cols=int(n_cols),
                     default_crop="Diverse",
                     default_soil="diverse",
+                    top_elevation_m=15.0,
+                    elevation_drop_per_row=elev_step_map[terrain_style],
                     area_m2=float(base_area),
-                    base_elevation_m=15.0,
                     slope_deg=slope_map[terrain_style],
                 )
                 for sp in new_specs:
@@ -1890,7 +1950,7 @@ def render_map_generator_page() -> None:
                     z=z_mat,
                     text=text_mat,
                     texttemplate="%{text}",
-                    textfont={"size": 12, "color": "rgb(244, 245, 247)"},
+                    textfont={"size": 12, "color": "rgb(240, 247, 244)"},
                     colorscale=DARK_MAP_POS_SCALE,
                     showscale=False,
                     xgap=6,
@@ -1901,9 +1961,9 @@ def render_map_generator_page() -> None:
             fig_pv.update_layout(
                 height=310,
                 margin=dict(l=16, r=16, t=12, b=16),
-                paper_bgcolor="rgb(21, 23, 28)",
-                plot_bgcolor="rgb(21, 23, 28)",
-                font=dict(color="rgb(244, 245, 247)", family="Inter, sans-serif", size=12),
+                paper_bgcolor="rgb(17, 27, 22)",
+                plot_bgcolor="rgb(17, 27, 22)",
+                font=dict(color="rgb(240, 247, 244)", family="Inter, sans-serif", size=12),
                 xaxis=dict(tickvals=list(range(max_c)), ticktext=[f"{tr('Col', 'Cột')} {c + 1}" for c in range(max_c)], showgrid=False),
                 yaxis=dict(tickvals=list(range(max_r)), ticktext=[f"{tr('Row', 'Hàng')} {r + 1}" for r in range(max_r)], autorange="reversed", showgrid=False),
             )
@@ -2025,13 +2085,13 @@ def render_sidebar() -> str:
     farm: Farm = st.session_state.farm
     with st.sidebar:
         st.markdown(
-            f"<div style='display:flex; align-items:center; gap:10px; padding:4px 0 14px 0; border-bottom:1px solid rgb(36,39,48); margin-bottom:12px;'>"
-            f"{BRAND_SVG}<span style='font-size:17px; font-weight:700; color:rgb(244,245,247);'>Virtual Farm Lab</span>"
+            f"<div style='display:flex; align-items:center; gap:10px; padding:4px 0 14px 0; border-bottom:1px solid rgb(35,54,44); margin-bottom:12px;'>"
+            f"{BRAND_SVG}<span style='font-size:17px; font-weight:700; color:rgb(240,247,244);'>Virtual Farm Lab</span>"
             f"</div>",
             unsafe_allow_html=True,
         )
 
-        st.markdown(f"<div style='font-size:11.5px; font-weight:600; color:rgb(110,118,132); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;'>{tr('Navigation', 'Điều hướng')}</div>", unsafe_allow_html=True)
+        st.markdown(f"<div style='font-size:11.5px; font-weight:600; color:rgb(107,130,118); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;'>{tr('Navigation', 'Điều hướng')}</div>", unsafe_allow_html=True)
         nav_items = {
             "overview": tr("1. Overview", "1. Tổng quan"),
             "controls": tr("2. Farm Controls", "2. Điều khiển nông trại"),
@@ -2046,7 +2106,7 @@ def render_sidebar() -> str:
             label_visibility="collapsed",
         )
 
-        st.markdown(f"<div style='border-top:1px solid rgb(36,39,48); margin:14px 0 10px 0; padding-top:12px; font-size:11.5px; font-weight:600; color:rgb(110,118,132); text-transform:uppercase; letter-spacing:0.5px;'>{tr('Weather Environment', 'Kịch bản Thời tiết')}</div>", unsafe_allow_html=True)
+        st.markdown(f"<div style='border-top:1px solid rgb(35,54,44); margin:14px 0 10px 0; padding-top:12px; font-size:11.5px; font-weight:600; color:rgb(107,130,118); text-transform:uppercase; letter-spacing:0.5px;'>{tr('Weather Environment', 'Kịch bản Thời tiết')}</div>", unsafe_allow_html=True)
 
         scen_keys = list(SCENARIO_CATALOG.keys())
         lang = st.session_state.get("lang", "en")
@@ -2080,7 +2140,7 @@ def render_sidebar() -> str:
             unsafe_allow_html=True,
         )
 
-        st.markdown(f"<div style='border-top:1px solid rgb(36,39,48); margin:12px 0 10px 0; padding-top:12px; font-size:11.5px; font-weight:600; color:rgb(110,118,132); text-transform:uppercase; letter-spacing:0.5px;'>{tr('Simulation Stepping', 'Tiến trình Mô phỏng')}</div>", unsafe_allow_html=True)
+        st.markdown(f"<div style='border-top:1px solid rgb(35,54,44); margin:12px 0 10px 0; padding-top:12px; font-size:11.5px; font-weight:600; color:rgb(107,130,118); text-transform:uppercase; letter-spacing:0.5px;'>{tr('Simulation Stepping', 'Tiến trình Mô phỏng')}</div>", unsafe_allow_html=True)
 
         s_col1, s_col2 = st.columns(2)
         with s_col1:
@@ -2106,7 +2166,7 @@ def render_sidebar() -> str:
         if auto_val:
             st.markdown(f"<div style='padding:2px 0 8px 2px;'><span class='running-shimmer'>{tr('Running', 'Đang chạy')}</span></div>", unsafe_allow_html=True)
 
-        st.markdown(f"<div style='border-top:1px solid rgb(36,39,48); margin:10px 0 8px 0; padding-top:10px; font-size:11.5px; font-weight:600; color:rgb(110,118,132); text-transform:uppercase; letter-spacing:0.5px;'>{tr('Quick Actions', 'Thao tác Nhanh')}</div>", unsafe_allow_html=True)
+        st.markdown(f"<div style='border-top:1px solid rgb(35,54,44); margin:10px 0 8px 0; padding-top:10px; font-size:11.5px; font-weight:600; color:rgb(107,130,118); text-transform:uppercase; letter-spacing:0.5px;'>{tr('Quick Actions', 'Thao tác Nhanh')}</div>", unsafe_allow_html=True)
         q_col1, q_col2 = st.columns(2)
         with q_col1:
             if st.button(tr("Water All", "Tưới toàn bộ"), width="stretch", help=tr("Apply drip irrigation scaled to every plot immediately.", "Tưới nhỏ giọt ngay theo diện tích cho từng phân khu.")):

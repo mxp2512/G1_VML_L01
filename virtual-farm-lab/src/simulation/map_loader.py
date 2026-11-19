@@ -185,15 +185,15 @@ def export_zones_to_csv_text(zones: List[ZoneSpec]) -> str:
 
 def generate_default_zones() -> List[ZoneSpec]:
     return [
-        ZoneSpec("Z-01", "North Ridge Coffee", 0, 0, "Coffee", "loam", 120.0, 14.5, 6.0, 29.5, 5.8, 1.1, 88.0, 42.0, 68.0, 20.0, 0.0, True, True, "drip"),
-        ZoneSpec("Z-02", "Upper Terrace Tomato", 0, 1, "Tomato", "loam", 100.0, 13.8, 4.5, 31.0, 6.4, 1.3, 92.0, 48.0, 75.0, 30.0, 0.0, True, False, "drip"),
-        ZoneSpec("Z-03", "Northeast Bell Pepper", 0, 2, "BellPepper", "sandy_loam", 100.0, 13.2, 4.0, 26.5, 6.3, 1.2, 84.0, 44.0, 70.0, 25.0, 0.0, True, True, "drip"),
-        ZoneSpec("Z-04", "West Canopy Strawberry", 1, 0, "Strawberry", "peat", 80.0, 11.0, 3.0, 36.0, 6.0, 1.0, 78.0, 52.0, 80.0, 45.0, 80.0, True, False, "drip"),
-        ZoneSpec("Z-05", "Central Smart Lettuce", 1, 1, "Lettuce", "silt_loam", 90.0, 10.5, 2.0, 34.0, 6.5, 1.1, 95.0, 45.0, 65.0, 40.0, 50.0, False, False, "sprinkler"),
-        ZoneSpec("Z-06", "East Trellis Cucumber", 1, 2, "Cucumber", "loam", 110.0, 10.0, 2.5, 33.5, 6.2, 1.4, 90.0, 50.0, 78.0, 30.0, 0.0, True, False, "drip"),
-        ZoneSpec("Z-07", "Southwest Sweet Melon", 2, 0, "Melon", "sandy_loam", 120.0, 8.5, 1.5, 27.0, 6.4, 1.3, 82.0, 46.0, 85.0, 15.0, 0.0, True, False, "drip"),
-        ZoneSpec("Z-08", "South Culinary Herbs", 2, 1, "Herbs", "loam", 75.0, 8.2, 1.2, 30.0, 6.3, 1.0, 74.0, 38.0, 60.0, 35.0, 0.0, False, False, "mist"),
-        ZoneSpec("Z-09", "Lowland Basin Rice Paddy", 2, 2, "RicePaddy", "clay_loam", 150.0, 7.0, 0.5, 46.0, 6.1, 1.2, 105.0, 54.0, 72.0, 0.0, 0.0, False, False, "flood"),
+        ZoneSpec("Z-01", "North Ridge Coffee", 0, 0, "Coffee", "loam", 120.0, 14.5, 6.0, 29.5, 6.0, 1.1, 104.0, 42.0, 68.0, 20.0, 0.0, True, True, "drip"),
+        ZoneSpec("Z-02", "Upper Terrace Tomato", 0, 1, "Tomato", "loam", 100.0, 13.8, 4.5, 31.0, 6.4, 1.3, 108.0, 48.0, 75.0, 30.0, 0.0, True, False, "drip"),
+        ZoneSpec("Z-03", "Northeast Bell Pepper", 0, 2, "BellPepper", "sandy_loam", 100.0, 13.2, 4.0, 26.5, 6.3, 1.2, 102.0, 44.0, 70.0, 25.0, 0.0, True, True, "drip"),
+        ZoneSpec("Z-04", "West Canopy Strawberry", 1, 0, "Strawberry", "peat", 80.0, 11.0, 3.0, 36.0, 6.1, 1.0, 98.0, 52.0, 80.0, 45.0, 80.0, True, False, "drip"),
+        ZoneSpec("Z-05", "Central Smart Lettuce", 1, 1, "Lettuce", "silt_loam", 90.0, 10.5, 2.0, 34.0, 6.5, 1.1, 112.0, 45.0, 65.0, 40.0, 50.0, False, False, "sprinkler"),
+        ZoneSpec("Z-06", "East Trellis Cucumber", 1, 2, "Cucumber", "loam", 110.0, 10.0, 2.5, 33.5, 6.2, 1.4, 106.0, 50.0, 78.0, 30.0, 0.0, True, False, "drip"),
+        ZoneSpec("Z-07", "Southwest Sweet Melon", 2, 0, "Melon", "sandy_loam", 120.0, 8.5, 1.5, 27.0, 6.4, 1.3, 100.0, 46.0, 85.0, 15.0, 0.0, True, False, "drip"),
+        ZoneSpec("Z-08", "South Culinary Herbs", 2, 1, "Herbs", "loam", 75.0, 8.2, 1.2, 30.0, 6.3, 1.0, 96.0, 38.0, 60.0, 35.0, 0.0, False, False, "mist"),
+        ZoneSpec("Z-09", "Lowland Basin Rice Paddy", 2, 2, "RicePaddy", "clay_loam", 150.0, 7.0, 0.5, 46.0, 6.1, 1.2, 118.0, 54.0, 72.0, 0.0, 0.0, False, False, "flood"),
     ]
 
 
@@ -206,6 +206,8 @@ def generate_custom_grid_map(
     elevation_drop_per_row: float = 2.5,
     base_moisture_pct: float = 32.0,
     base_shade_pct: float = 20.0,
+    area_m2: float = 100.0,
+    slope_deg: float | None = None,
 ) -> List[ZoneSpec]:
     crops_cycle = ["Tomato", "Lettuce", "Strawberry", "Coffee", "BellPepper", "Cucumber", "Melon", "Herbs", "RicePaddy"]
     soils_cycle = ["loam", "silt_loam", "sandy_loam", "clay_loam", "peat"]
@@ -215,23 +217,26 @@ def generate_custom_grid_map(
         for c in range(max(1, cols)):
             crop = crops_cycle[(idx - 1) % len(crops_cycle)] if default_crop == "Diverse" else default_crop
             soil = soils_cycle[(idx - 1) % len(soils_cycle)] if default_soil == "diverse" else default_soil
+            if crop == "RicePaddy" and default_soil == "diverse":
+                soil = "clay_loam"
+            zone_moist = 45.0 if (crop == "RicePaddy" and base_moisture_pct >= 28.0) else base_moisture_pct
             elev = round(max(1.0, top_elevation_m - r * elevation_drop_per_row - c * 0.4), 1)
-            slope = round(max(0.5, elevation_drop_per_row * 1.4), 1)
+            slope = round(float(slope_deg), 1) if slope_deg is not None else round(max(0.5, elevation_drop_per_row * 1.4), 1)
             specs.append(
                 ZoneSpec(
                     zone_id=f"Z-{idx:02d}",
-                    zone_name=f"Sector R{r+1}C{c+1} ({crop})",
+                    zone_name=f"Sector R{r+1}C{c+1} · {crop}",
                     row=r,
                     col=c,
                     crop_type=crop,
                     soil_type=soil,
-                    area_m2=100.0,
+                    area_m2=float(area_m2),
                     elevation_m=elev,
                     slope_deg=slope,
-                    initial_moisture_pct=base_moisture_pct,
+                    initial_moisture_pct=zone_moist,
                     initial_ph=6.3,
                     initial_ec_ds_m=1.2,
-                    initial_n_mg_kg=85.0,
+                    initial_n_mg_kg=106.0,
                     initial_p_mg_kg=45.0,
                     initial_k_mg_kg=70.0,
                     shade_pct=base_shade_pct,

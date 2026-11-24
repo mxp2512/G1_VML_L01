@@ -1,0 +1,6 @@
+=== GKE BENCHMARK SUMMARY ===
+Test 1 - Knative Cold Start: HTTP=200 total=4.779s (func_exec=0.071ms)
+Test 1 - Knative Warm (10):  n=10 min=0.143s avg=0.160s p50=0.157s p95=0.177s max=0.190s
+Test 1 - Trad Warm (10):     n=10 min=0.049s avg=0.076s p50=0.067s p95=0.110s max=0.144s
+Test 3 - Knative Burst (20): n=20 min=7.861s avg=7.998s p50=8.000s p95=8.118s max=8.118s | max_pods=10
+Test 3 - Trad Burst (20):    n=20 min=0.063s avg=0.088s p50=0.090s p95=0.098s max=0.104s | max_pods=1

@@ -1,0 +1,7 @@
+# GKE Uptime comparison - 2026-11-24T14:25:58+07:00
+=== T0 (Knative moi khoi dong lai tu 0 Pod) ===
+Traditional: {"status":"ok","uptime_sec":1350.29,"zones":9,"mqtt":{"connected_broker":false,"mode":"LOCAL_EMULATED_BROKER","host":"mosquitto","port":1883,"messages_published":0,"messages_received":0,"bytes_sent":0,"last_publish_ts":"Never"}}
+Knative:     {"status":"ok","uptime_sec":0.48,"zones":9,"mqtt":{"connected_broker":false,"mode":"LOCAL_EMULATED_BROKER","host":"mosquitto","port":1883,"messages_published":0,"messages_received":0,"bytes_sent":0,"last_publish_ts":"Never"}}
+=== T1 (Sau khi Knative ve 0 va goi lai) ===
+Traditional: {"status":"ok","uptime_sec":1430.73,"zones":9,"mqtt":{"connected_broker":false,"mode":"LOCAL_EMULATED_BROKER","host":"mosquitto","port":1883,"messages_published":0,"messages_received":0,"bytes_sent":0,"last_publish_ts":"Never"}}
+Knative:     {"status":"ok","uptime_sec":0.39,"zones":9,"mqtt":{"connected_broker":false,"mode":"LOCAL_EMULATED_BROKER","host":"mosquitto","port":1883,"messages_published":0,"messages_received":0,"bytes_sent":0,"last_publish_ts":"Never"}}

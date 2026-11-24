@@ -1,0 +1,184 @@
+================================================================================
+HUONG DAN DEMO TUNG BUOC TREN GOOGLE CLOUD (GKE + KNATIVE SERVERLESS)
+Du an: Virtual Farm Lab (VML) - Nhom G1-L01
+================================================================================
+
+Tai lieu nay giup bat ky thanh vien nao trong nhom (ke ca chua tung dung GKE)
+co the mo trinh duyet Google Cloud, go lenh tren Cloud Shell va demo tron ven
+toan bo phan Serverless FaaS vs Always-on Deployment truoc giang vien.
+
+--------------------------------------------------------------------------------
+PHAN 1: THONG TIN CUM GOOGLE CLOUD CUA NHOM
+--------------------------------------------------------------------------------
+- GCP Project ID : virtual-farm-lab
+- GKE Cluster    : vfl-gke-cluster (Zone: asia-southeast1-a, 2 node e2-standard-2)
+- Namespace      : virtual-farm-lab
+- Docker Image   : asia-southeast1-docker.pkg.dev/virtual-farm-lab/vfl-images/vfl-app:main-20261120
+- Endpoints API  : POST /faas/telemetry-ingest (FaaS) va GET /health (Uptime)
+
+Cac dich vu trong namespace virtual-farm-lab:
+1. vfl-streamlit-dashboard   : Giao dien web Dashboard (chay 24/7, LB: 34.21.195.244)
+2. mosquitto-broker          : MQTT Broker noi bo (cong 1883, chay 24/7)
+3. vfl-faas-telemetry-worker : Knative Service (min-scale=0, max-scale=10, target=2)
+                               URL: http://vfl-faas-telemetry-worker.virtual-farm-lab.136.110.30.128.sslip.io
+4. vfl-traditional-worker    : Deployment doi chung Always-on (1 Pod 24/7 + LoadBalancer)
+
+--------------------------------------------------------------------------------
+PHAN 2: CHUAN BI TRUOC GIO DEMO (LAM TRUOC 3-5 PHUT)
+--------------------------------------------------------------------------------
+Buoc 2.1: Mo Google Cloud Shell tren trinh duyet
+1. Dang nhap https://console.cloud.google.com/ bang tai khoan Google da duoc cap
+   quyen vao project "virtual-farm-lab".
+2. Kiem tra goc tren ben trai dang chon dung project: virtual-farm-lab.
+3. Bam bieu tuong [>_] (Activate Cloud Shell) o goc tren ben phai de mo Bash.
+
+Buoc 2.2: Ket noi kubectl & cap quyen Docker trong Cloud Shell
+Copy va dan doan lenh sau vao Cloud Shell:
+
+  gcloud config set project virtual-farm-lab
+  gcloud container clusters get-credentials vfl-gke-cluster \
+    --zone=asia-southeast1-a --project=virtual-farm-lab
+  gcloud auth configure-docker asia-southeast1-docker.pkg.dev --quiet
+
+Buoc 2.3: Lay file YAML & script benchmark ve Cloud Shell (chon 1 trong 2 cach)
+* Cach A (Neu clone bang GitHub - luu y repo dang Private, khong nhap mat khau
+  tai khoan ma nhap Personal Access Token khi hoi Password):
+  git clone https://github.com/mxp2512/G1_VML_L01.git
+  cd G1_VML_L01/virtual-farm-lab/deploy/k8s
+  chmod +x *.sh
+
+  (Neu da clone tu lan truoc roi thi chi can cap nhat code moi nhat:)
+  cd ~/G1_VML_L01 && git pull origin main && cd virtual-farm-lab/deploy/k8s
+
+* Cach B (Upload truc tiep file nen tu may ca nhan len Cloud Shell):
+  - Tren may ca nhan:
+    tar -czf ~/k8s-demo.tar.gz -C <duong-dan-toi>/G1_VML_L01/virtual-farm-lab/deploy k8s
+  - Tren Cloud Shell: bam dau [:] goc phai -> Upload -> chon k8s-demo.tar.gz, roi go:
+    tar -xzf ~/k8s-demo.tar.gz && cd ~/k8s && chmod +x *.sh
+
+Buoc 2.4: Kiem tra dich vu dang chay & gan bien moi truong cho gon
+(Neu truoc do nhom da xoa tam traditional-worker de tiet kiem chi phi thi
+lenh apply ben duoi se tu dung lai trong ~45 giay.)
+
+  kubectl apply -f knative-faas.yaml
+  kubectl apply -f traditional-worker.yaml
+  kubectl -n virtual-farm-lab rollout status deployment/vfl-traditional-worker
+
+  KNATIVE_URL=$(kubectl -n virtual-farm-lab get ksvc vfl-faas-telemetry-worker -o jsonpath='{.status.url}')
+  TRAD_IP=$(kubectl -n virtual-farm-lab get svc vfl-traditional-worker -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+  TRAD_URL="http://${TRAD_IP}"
+  PAYLOAD='{"zone_id":"Z-01","soil_moisture_pct":18.2,"air_temp_c":34.5}'
+
+  echo "KNATIVE_URL = $KNATIVE_URL"
+  echo "TRAD_URL    = $TRAD_URL"
+
+Luu y quan trong truoc khi bat dau demo:
+Doi ~30-45 giay khong go request nao de vfl-faas-telemetry-worker co ve 0 Pod
+(kiem tra bang: kubectl -n virtual-farm-lab get pods), nhu vay luc bam demo
+giang vien se thay ro man Cold Start tu 0 len 1 Pod!
+
+--------------------------------------------------------------------------------
+PHAN 3: KICH BAN DEMO TRUC TIEP TRUOC GIANG VIEN (CHIA 2 TAB CLOUD SHELL)
+--------------------------------------------------------------------------------
+Bam dau [+] tren thanh tab cua Cloud Shell de mo 2 tab Bash song song:
+- Tab 1: Dung de CHIEU TRUC TIEP trang thai Pod thay doi theo thoi gian thuc.
+- Tab 2: Dung de GO LENH test.
+
+=== TAB 1 (Chay truoc va de nguyen man hinh) ===
+  watch -n 1 kubectl -n virtual-farm-lab get pods
+
+Ban dau se thay:
+- mosquitto-broker, vfl-streamlit-dashboard, vfl-traditional-worker: 1/1 Running
+- vfl-faas-telemetry-worker: KHONG CO POD NAO (0 Pod - Scale-to-Zero).
+
+=== TAB 2 (Go lan luot tung man duoi day) ===
+
+--- MAN 1: Demo Cold Start vs Warm Start (~10 giay) ---
+1) Goi lan dau tien vao Knative (tu 0 Pod -> Cold Start, mat ~4-6 giay):
+  curl -w "\nHTTP:%{http_code} TIME:%{time_total}s\n" \
+    -X POST "$KNATIVE_URL/faas/telemetry-ingest" \
+    -H "Content-Type: application/json" -d "$PAYLOAD"
+
+  -> Chi sang Tab 1 cho giang vien thay 1 Pod Knative vua duoc dung len (2/2 Running).
+  -> Chi vao JSON tra ve: execution_time_ms chi < 1ms, con TIME tong ~4-6s la do Cold Start.
+
+2) Goi ngay lan thu 2 vao Knative (Pod da am -> Warm Start, chi ~0.15 giay):
+  curl -w "\nHTTP:%{http_code} TIME:%{time_total}s\n" \
+    -X POST "$KNATIVE_URL/faas/telemetry-ingest" \
+    -H "Content-Type: application/json" -d "$PAYLOAD"
+
+3) Goi sang ban doi chung Traditional Always-on de so sanh (~0.07 giay):
+  curl -w "\nHTTP:%{http_code} TIME:%{time_total}s\n" \
+    -X POST "$TRAD_URL/faas/telemetry-ingest" \
+    -H "Content-Type: application/json" -d "$PAYLOAD"
+
+--- MAN 2: Demo Burst 20 Request dong thoi & Scale-to-Zero (~1 phut) ---
+Chay lenh ban 20 request song song vao Knative:
+  for i in {1..20}; do
+    curl -s -o /dev/null -w "req=$i HTTP=%{http_code} time=%{time_total}s\n" \
+      -X POST "$KNATIVE_URL/faas/telemetry-ingest" \
+      -H "Content-Type: application/json" -d "$PAYLOAD" &
+  done; wait
+
+-> Nhin ngay sang Tab 1: Thay so Pod cua vfl-faas-telemetry-worker tu 1 Pod
+   bung no len toi da 10 Pod de ganh 20 request dong thoi (20/20 HTTP 200).
+-> Sau do KHONG GO GI trong ~40-60 giay: giang vien se thay toan bo 10 Pod
+   chuyen sang Terminating roi tu bien mat sach ve 0 Pod (Scale-to-Zero).
+
+--- MAN 3: Demo Uptime doi chung Stateless vs Stateful (~5 giay) ---
+(Chay ngay sau khi thay Tab 1 vua co ve 0 Pod o cuoi Man 2)
+  curl -s "$TRAD_URL/health"; echo ""
+  curl -s "$KNATIVE_URL/health"; echo ""
+
+-> Giai thich cho giang vien:
+   - Traditional Always-on: uptime_sec tang lien tuc (hang tram / nghin giay).
+   - Knative Serverless: uptime_sec bi reset ve ~0.x giay do vua bi tat ve 0
+     roi khoi dong container moi -> tac vu chay nen giu state trong RAM khong hop FaaS.
+
+--- MAN 4: Demo App Nong trai that goi len Knative tren GKE (~8 giay) ---
+Chay mo phong han han 24 gio (144 buoc), TelemetryConsumer se loc su kien
+do am < 22% va tu dong goi len URL Knative tren GKE:
+
+  docker run --rm asia-southeast1-docker.pkg.dev/virtual-farm-lab/vfl-images/vfl-app:main-20261120 \
+    python -m main --scenario drought --steps 144 --faas-url "$KNATIVE_URL"
+
+-> Chi vao 2 dong ket qua cuoi:
+   - bandwidth_saved=38.9% (nho Adaptive Sampling ngay/dem).
+   - FaaS consumer stats: chi goi FaaS 8 lan trong 24h, faas_errors=0, commands=8
+     (chi goi khi han han, thoi gian con lai Knative duoc nghi o 0 Pod).
+
+--- PHUONG AN DU PHONG (Neu giang vien muon chay toan bo script tu dong) ---
+Chi can go 1 lenh duy nhat o Tab 2 (mat ~3-4 phut, tu dong chay du 5 bai test
+va luu log vao benchmark_results/):
+  ./benchmark_gke.sh
+
+--------------------------------------------------------------------------------
+PHAN 4: XU LY SU CO THUONG GAP LUC DEMO
+--------------------------------------------------------------------------------
+1. Lenh curl bi rong hoac khong ket noi duoc:
+   -> Kiem tra lai xem Tab 2 da gan bien KNATIVE_URL va TRAD_URL chua:
+      echo "$KNATIVE_URL" && echo "$TRAD_URL"
+   -> Neu rong, chay lai 3 dong lay URL o Buoc 2.4.
+
+2. TRAD_IP bi rong (<pending>):
+   -> Do Google Cloud dang cap IP cho LoadBalancer moi tao (doi ~30-45 giay),
+      kiem tra lai bang: kubectl -n virtual-farm-lab get svc vfl-traditional-worker
+
+3. Docker run bao loi khong keo duoc image tren Cloud Shell:
+   -> Chay lai lenh cap quyen:
+      gcloud auth configure-docker asia-southeast1-docker.pkg.dev --quiet
+
+4. Muon mo giao dien Dashboard cua Nguoi 1 cho giang vien xem song song:
+   -> Lay IP bang lenh: kubectl -n virtual-farm-lab get svc vfl-dashboard-lb
+   -> Mo trinh duyet vao http://<EXTERNAL-IP> (hien tai la http://34.21.195.244).
+
+--------------------------------------------------------------------------------
+PHAN 5: DON DEP SAU KHI DEMO / NGHIEM THU XONG (TIET KIEM CHI PHI GCP)
+--------------------------------------------------------------------------------
+Sau khi bao cao xong, neu chua dung toi phan doi chung nua va muon tat bot
+LoadBalancer IP phu cua traditional-worker (khong anh huong Dashboard):
+
+  kubectl delete -f traditional-worker.yaml
+
+Khi nao can demo lai chi can chay lai: kubectl apply -f traditional-worker.yaml
+================================================================================

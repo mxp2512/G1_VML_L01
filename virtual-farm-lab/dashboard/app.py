@@ -1,4 +1,5 @@
 from __future__ import annotations
+import os
 import sys
 from pathlib import Path
 from typing import Dict, List, Any
@@ -441,6 +442,31 @@ def tr(en_text: str, vi_text: str) -> str:
     return vi_text if st.session_state.get("lang", "en") == "vi" else en_text
 
 
+DEFAULT_FARM_ID = os.getenv("VFL_FARM_ID", "demo")
+
+
+def get_db_path() -> Path:
+    env_path = os.getenv("VFL_DB_PATH", "").strip()
+    return Path(env_path) if env_path else ROOT_DIR / "data" / "virtual_farm.db"
+
+
+def save_current_farm_state() -> None:
+    repo: Repository | None = st.session_state.get("repo")
+    farm: Farm | None = st.session_state.get("farm")
+    suite: AdaptiveSensorSuite | None = st.session_state.get("sensor_suite")
+    if repo is None or farm is None or suite is None:
+        return
+    payload = {
+        "schema_version": 1,
+        "farm": farm.to_state(),
+        "sensor_suite": suite.to_state(),
+        "history": list(st.session_state.get("history", []))[-288:],
+        "sensor_log": list(st.session_state.get("sensor_log", []))[-120:],
+        "last_action_feedback": st.session_state.get("last_action_feedback", ""),
+    }
+    repo.save_farm_state(DEFAULT_FARM_ID, payload)
+
+
 def init_session_state() -> None:
     if "initialized" in st.session_state:
         return
@@ -448,15 +474,43 @@ def init_session_state() -> None:
     st.session_state.lang = "en"
     st.session_state.auto_run = False
 
+    mqtt = MQTTClient()
+    mqtt.connect()
+    repo = Repository(db_path=get_db_path())
+
+    saved = repo.load_farm_state(DEFAULT_FARM_ID)
+    restored = False
+    if isinstance(saved, dict):
+        try:
+            farm_data = saved.get("farm") if isinstance(saved.get("farm"), dict) else saved
+            farm = Farm.from_state(farm_data)
+            suite_data = saved.get("sensor_suite")
+            if isinstance(suite_data, dict):
+                suite = AdaptiveSensorSuite.from_state(suite_data)
+            else:
+                suite = AdaptiveSensorSuite(list(farm.zones.keys()), seed=farm.seed)
+
+            st.session_state.farm = farm
+            st.session_state.sensor_suite = suite
+            st.session_state.mqtt = mqtt
+            st.session_state.repo = repo
+            st.session_state.history = list(saved.get("history") or [])[-288:]
+            st.session_state.sensor_log = list(saved.get("sensor_log") or [])[-120:]
+            st.session_state.last_action_feedback = str(saved.get("last_action_feedback", ""))
+            st.session_state.ctrl_needs_resync = True
+            restored = True
+        except Exception:
+            restored = False
+
+    if restored:
+        return
+
     default_map_path = ROOT_DIR / "config" / "maps" / "default_farm_map.csv"
     specs = load_map_from_csv(default_map_path) if default_map_path.exists() else generate_default_zones()
     scen = load_scenario("normal", ROOT_DIR / "config" / "scenarios")
 
     farm = Farm(scenario=scen, zone_specs=specs, seed=42)
     suite = AdaptiveSensorSuite(list(farm.zones.keys()), seed=42)
-    mqtt = MQTTClient()
-    mqtt.connect()
-    repo = Repository(db_path=ROOT_DIR / "data" / "virtual_farm.db")
 
     st.session_state.farm = farm
     st.session_state.sensor_suite = suite
@@ -468,10 +522,11 @@ def init_session_state() -> None:
     st.session_state.ctrl_needs_resync = True
 
     for _ in range(18):
-        advance_simulation_tick(dt_minutes=10)
+        advance_simulation_tick(dt_minutes=10, persist=False)
+    save_current_farm_state()
 
 
-def advance_simulation_tick(dt_minutes: int = 10) -> None:
+def advance_simulation_tick(dt_minutes: int = 10, persist: bool = True) -> None:
     farm: Farm = st.session_state.farm
     suite: AdaptiveSensorSuite = st.session_state.sensor_suite
     mqtt: MQTTClient = st.session_state.mqtt
@@ -491,6 +546,9 @@ def advance_simulation_tick(dt_minutes: int = 10) -> None:
         if len(st.session_state.sensor_log) > 120:
             st.session_state.sensor_log = st.session_state.sensor_log[-120:]
 
+    if persist:
+        save_current_farm_state()
+
 
 def reload_farm_with_specs(specs: List[ZoneSpec]) -> None:
     old_farm: Farm = st.session_state.farm
@@ -502,7 +560,8 @@ def reload_farm_with_specs(specs: List[ZoneSpec]) -> None:
     st.session_state.sensor_log = []
     st.session_state.ctrl_needs_resync = True
     for _ in range(12):
-        advance_simulation_tick(dt_minutes=10)
+        advance_simulation_tick(dt_minutes=10, persist=False)
+    save_current_farm_state()
 
 
 DARK_MAP_POS_SCALE = [
@@ -810,11 +869,12 @@ def execute_recommended_fix(action_type: str, target_zone: str) -> str:
     msg = apply_single_remedy_no_tick(action_type, target_zone)
     if not msg:
         return ""
-    advance_simulation_tick(dt_minutes=10)
+    advance_simulation_tick(dt_minutes=10, persist=False)
     if action_type == "fix_dry_soil":
         _ensure_dry_soil_cleared(target_zone)
     st.session_state.ctrl_needs_resync = True
     st.session_state.last_action_feedback = msg
+    save_current_farm_state()
     return msg
 
 
@@ -834,12 +894,13 @@ def execute_all_recommended_fixes(alerts: List[Dict[str, str]]) -> str:
         count += 1
     if count == 0:
         return ""
-    advance_simulation_tick(dt_minutes=10)
+    advance_simulation_tick(dt_minutes=10, persist=False)
     for tz in dry_targets:
         _ensure_dry_soil_cleared(tz)
     msg = tr(f"Resolved all {count} active farm alerts in 1 batch.", f"Đã khắc phục đồng loạt toàn bộ {count} cảnh báo đang kích hoạt.")
     st.session_state.ctrl_needs_resync = True
     st.session_state.last_action_feedback = msg
+    save_current_farm_state()
     return msg
 
 
@@ -1752,6 +1813,7 @@ def render_sensor_settings_page() -> None:
                         "night_interval_minutes": night_int,
                     },
                 )
+                save_current_farm_state()
                 st.rerun()
 
         with st.container(border=True):
@@ -2125,9 +2187,10 @@ def render_sidebar() -> str:
                 for z in farm.zones.values():
                     z.soil.moisture_pct = round(max(13.5, z.soil.moisture_pct - 12.0), 2)
             for _ in range(6):
-                advance_simulation_tick(dt_minutes=10)
+                advance_simulation_tick(dt_minutes=10, persist=False)
             st.session_state.ctrl_needs_resync = True
             st.session_state.last_action_feedback = ""
+            save_current_farm_state()
             st.rerun()
 
         s_info = SCENARIO_CATALOG[chosen_scen][lang]
@@ -2148,14 +2211,17 @@ def render_sidebar() -> str:
                 advance_simulation_tick(dt_minutes=10)
             if st.button(tr("+6 Hours", "+6 Giờ"), width="stretch", help=tr("Fast-forward 6 hours.", "Tua nhanh 6 giờ liên tiếp.")):
                 for _ in range(36):
-                    advance_simulation_tick(dt_minutes=10)
+                    advance_simulation_tick(dt_minutes=10, persist=False)
+                save_current_farm_state()
         with s_col2:
             if st.button(tr("+1 Hour", "+1 Giờ"), width="stretch", help=tr("Advance simulation by 1 hour.", "Tiến thời gian mô phỏng thêm 1 giờ.")):
                 for _ in range(6):
-                    advance_simulation_tick(dt_minutes=10)
+                    advance_simulation_tick(dt_minutes=10, persist=False)
+                save_current_farm_state()
             if st.button(tr("+1 Day", "+1 Ngày"), width="stretch", help=tr("Simulate a full 24-hour cycle.", "Mô phỏng trọn vẹn 1 ngày đêm 24 giờ.")):
                 for _ in range(144):
-                    advance_simulation_tick(dt_minutes=10)
+                    advance_simulation_tick(dt_minutes=10, persist=False)
+                save_current_farm_state()
 
         auto_val = st.toggle(
             tr("Auto-Run Simulation", "Tự động chạy liên tục"),
@@ -2171,10 +2237,11 @@ def render_sidebar() -> str:
         with q_col1:
             if st.button(tr("Water All", "Tưới toàn bộ"), width="stretch", help=tr("Apply drip irrigation scaled to every plot immediately.", "Tưới nhỏ giọt ngay theo diện tích cho từng phân khu.")):
                 tot_l = apply_scaled_watering("ALL", 9.0, "drip")
-                advance_simulation_tick(dt_minutes=10)
+                advance_simulation_tick(dt_minutes=10, persist=False)
                 _ensure_dry_soil_cleared("ALL")
                 st.session_state.ctrl_needs_resync = True
                 st.session_state.last_action_feedback = tr(f"Applied {tot_l:.0f} L drip irrigation across all plots.", f"Đã tưới nhỏ giọt {tot_l:.0f} Lít cho toàn bộ phân khu.")
+                save_current_farm_state()
             if st.button(tr("Shade 60%", "Che nắng 60%"), width="stretch", help=tr("Deploy overhead shade nets to 60% across all plots to cool leaves.", "Kéo lưới che nắng mức 60% cho toàn bộ phân khu để hạ nhiệt lá.")):
                 farm.apply_action("set_shade", {"shade_pct": 60.0}, "ALL")
                 advance_simulation_tick(dt_minutes=10)
@@ -2187,6 +2254,9 @@ def render_sidebar() -> str:
                 st.session_state.ctrl_needs_resync = True
                 st.session_state.last_action_feedback = tr("Applied Balanced NPK 20-20-20 to all plots.", "Đã bón phân NPK cân bằng 20-20-20 cho toàn nông trại.")
             if st.button(tr("Reset Farm", "Đặt lại"), width="stretch", help=tr("Reset the farm simulation back to its clean initial baseline.", "Khôi phục nông trại về trạng thái khởi đầu tiêu chuẩn.")):
+                repo_obj: Repository | None = st.session_state.get("repo")
+                if repo_obj is not None:
+                    repo_obj.delete_farm_state(DEFAULT_FARM_ID)
                 st.session_state.clear()
                 st.rerun()
 

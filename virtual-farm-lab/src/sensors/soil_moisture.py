@@ -120,6 +120,47 @@ class AdaptiveSensorSuite:
             self.zone_faults[zone_id] = SensorFaultConfig(noise_multiplier=max(6.0, float(magnitude)))
             self.zone_spike_offsets.pop(zone_id, None)
 
+    def to_state(self) -> dict:
+        return {
+            "schema_version": 1,
+            "seed": self.seed,
+            "zone_ids": list(self.zone_sensors.keys()),
+            "fault_config": self.fault_config.to_dict(),
+            "zone_faults": {zid: cfg.to_dict() for zid, cfg in self.zone_faults.items()},
+            "zone_spike_offsets": dict(self.zone_spike_offsets),
+            "weather_sensors": {k: s.to_state() for k, s in self.weather_sensors.items()},
+            "zone_sensors": {
+                zid: {sk: s.to_state() for sk, s in sensors.items()}
+                for zid, sensors in self.zone_sensors.items()
+            },
+        }
+
+    @classmethod
+    def from_state(cls, data: dict) -> AdaptiveSensorSuite:
+        zone_ids = [str(zid) for zid in data.get("zone_ids", [])]
+        seed = int(data.get("seed", 42))
+        suite = cls(zone_ids=zone_ids, seed=seed)
+        if isinstance(data.get("fault_config"), dict):
+            suite.fault_config = SensorFaultConfig.from_dict(data["fault_config"])
+        suite.zone_faults = {
+            str(zid): SensorFaultConfig.from_dict(cfg)
+            for zid, cfg in (data.get("zone_faults") or {}).items()
+            if isinstance(cfg, dict)
+        }
+        suite.zone_spike_offsets = {
+            str(zid): float(val)
+            for zid, val in (data.get("zone_spike_offsets") or {}).items()
+        }
+        for key, s_state in (data.get("weather_sensors") or {}).items():
+            if key in suite.weather_sensors and isinstance(s_state, dict):
+                suite.weather_sensors[key].load_state(s_state)
+        for zid, z_states in (data.get("zone_sensors") or {}).items():
+            if zid in suite.zone_sensors and isinstance(z_states, dict):
+                for sk, s_state in z_states.items():
+                    if sk in suite.zone_sensors[zid] and isinstance(s_state, dict):
+                        suite.zone_sensors[zid][sk].load_state(s_state)
+        return suite
+
     def sample_farm(self, step_snapshot: dict, force: bool = False) -> Optional[dict]:
         if not force and not step_snapshot.get("sensor_sampled_this_tick", True):
             return None

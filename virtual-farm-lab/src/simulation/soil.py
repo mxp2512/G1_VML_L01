@@ -18,6 +18,11 @@ class SoilHydraulicProps:
     def to_dict(self) -> dict:
         return asdict(self)
 
+    @classmethod
+    def from_dict(cls, data: dict) -> SoilHydraulicProps:
+        valid = {k: v for k, v in data.items() if k in cls.__dataclass_fields__}
+        return cls(**valid)
+
 
 SOIL_HYDRAULIC_TABLE: Dict[str, SoilHydraulicProps] = {
     "loam": SoilHydraulicProps("loam", 48.0, 32.0, 12.0, 25.0, 0.035, 0.015, 0.85),
@@ -52,6 +57,11 @@ class Soil:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict) -> Soil:
+        valid = {k: v for k, v in data.items() if k in cls.__dataclass_fields__}
+        return cls(**valid)
 
 
 def get_soil_props(soil_type: str) -> SoilHydraulicProps:

@@ -31,6 +31,11 @@ class Scenario:
     def to_dict(self) -> dict:
         return asdict(self)
 
+    @classmethod
+    def from_dict(cls, data: dict) -> Scenario:
+        valid = {k: v for k, v in data.items() if k in cls.__dataclass_fields__}
+        return cls(**valid)
+
 
 PRESET_SCENARIOS: Dict[str, Scenario] = {
     "normal": Scenario(

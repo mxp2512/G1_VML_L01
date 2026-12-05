@@ -17,6 +17,11 @@ class Nutrient:
     def to_dict(self) -> dict:
         return asdict(self)
 
+    @classmethod
+    def from_dict(cls, data: dict) -> Nutrient:
+        valid = {k: v for k, v in data.items() if k in cls.__dataclass_fields__}
+        return cls(**valid)
+
 
 FERTILIZER_PRESETS: Dict[str, dict] = {
     "balanced_npk_20_20_20": {"name": "Balanced NPK 20-20-20", "n": 32.0, "p": 18.0, "k": 22.0, "ph_shift": -0.04, "ec_add": 0.28},

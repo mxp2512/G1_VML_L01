@@ -14,6 +14,11 @@ class SensorFaultConfig:
     def to_dict(self) -> dict:
         return asdict(self)
 
+    @classmethod
+    def from_dict(cls, data: dict) -> SensorFaultConfig:
+        valid = {k: v for k, v in data.items() if k in cls.__dataclass_fields__}
+        return cls(**valid)
+
 
 @dataclass
 class SensorReading:
@@ -32,6 +37,11 @@ class SensorReading:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict) -> SensorReading:
+        valid = {k: v for k, v in data.items() if k in cls.__dataclass_fields__}
+        return cls(**valid)
 
 
 class Sensor:
@@ -59,6 +69,26 @@ class Sensor:
 
     def read(self) -> float:
         return self._last_measured if self._last_measured is not None else 0.0
+
+    def to_state(self) -> dict:
+        rng_version, rng_internal, rng_gauss = self.rng.getstate()
+        state = {
+            "last_measured": self._last_measured,
+            "cumulative_drift": self._cumulative_drift,
+            "rng_state": [rng_version, list(rng_internal), rng_gauss],
+        }
+        if hasattr(self, "moisture_pct"):
+            state["moisture_pct"] = getattr(self, "moisture_pct")
+        return state
+
+    def load_state(self, data: dict) -> None:
+        self._last_measured = data.get("last_measured")
+        self._cumulative_drift = float(data.get("cumulative_drift", 0.0))
+        if hasattr(self, "moisture_pct") and "moisture_pct" in data:
+            setattr(self, "moisture_pct", float(data["moisture_pct"]))
+        rng_state = data.get("rng_state")
+        if isinstance(rng_state, list) and len(rng_state) == 3:
+            self.rng.setstate((int(rng_state[0]), tuple(rng_state[1]), rng_state[2]))
 
     def measure(
         self,

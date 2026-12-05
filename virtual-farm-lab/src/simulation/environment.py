@@ -27,6 +27,11 @@ class Environment:
     def to_dict(self) -> dict:
         return asdict(self)
 
+    @classmethod
+    def from_dict(cls, data: dict) -> Environment:
+        valid = {k: v for k, v in data.items() if k in cls.__dataclass_fields__}
+        return cls(**valid)
+
 
 def compute_saturation_vapor_pressure_kpa(temp_c: float) -> float:
     return 0.61078 * math.exp((17.27 * temp_c) / (temp_c + 237.3))
@@ -85,6 +90,51 @@ class EnvironmentSimulator:
         self.scenario = scenario
         self._cloud_state = scenario.cloud_cover_mean
         self._wind_state = scenario.wind_speed_mean_ms
+
+    def to_state(self) -> dict:
+        rng_version, rng_internal, rng_gauss = self.rng.getstate()
+        return {
+            "altitude_m": self.altitude_m,
+            "pressure_hpa": self.pressure_hpa,
+            "cloud_state": self._cloud_state,
+            "wind_state": self._wind_state,
+            "rain_active": self._rain_active,
+            "rain_remaining_min": self._rain_remaining_min,
+            "temp_offset_c": self.temp_offset_c,
+            "humidity_offset_pct": self.humidity_offset_pct,
+            "wind_override_ms": self.wind_override_ms,
+            "rain_override_mm_hr": self.rain_override_mm_hr,
+            "par_override_umol": self.par_override_umol,
+            "rng_state": [rng_version, list(rng_internal), rng_gauss],
+            "state": self.state.to_dict(),
+        }
+
+    @classmethod
+    def from_state(cls, data: dict, scenario: Scenario | None = None, seed: int = 42) -> EnvironmentSimulator:
+        sim = cls.__new__(cls)
+        sim.scenario = scenario or Scenario()
+        sim.rng = random.Random(seed)
+        rng_state = data.get("rng_state")
+        if isinstance(rng_state, list) and len(rng_state) == 3:
+            sim.rng.setstate((int(rng_state[0]), tuple(rng_state[1]), rng_state[2]))
+        sim.altitude_m = float(data.get("altitude_m", 450.0))
+        sim.pressure_hpa = float(
+            data.get(
+                "pressure_hpa",
+                round(1013.25 * ((1.0 - 2.25577e-5 * sim.altitude_m) ** 5.25588), 2),
+            )
+        )
+        sim._cloud_state = float(data.get("cloud_state", sim.scenario.cloud_cover_mean))
+        sim._wind_state = float(data.get("wind_state", sim.scenario.wind_speed_mean_ms))
+        sim._rain_active = bool(data.get("rain_active", False))
+        sim._rain_remaining_min = int(data.get("rain_remaining_min", 0))
+        sim.temp_offset_c = float(data.get("temp_offset_c", 0.0))
+        sim.humidity_offset_pct = float(data.get("humidity_offset_pct", 0.0))
+        sim.wind_override_ms = data.get("wind_override_ms")
+        sim.rain_override_mm_hr = data.get("rain_override_mm_hr")
+        sim.par_override_umol = data.get("par_override_umol")
+        sim.state = Environment.from_dict(data.get("state", {}))
+        return sim
 
     def step(self, sim_minute: int, dt_minutes: int = 10) -> Environment:
         minute_of_day = sim_minute % 1440

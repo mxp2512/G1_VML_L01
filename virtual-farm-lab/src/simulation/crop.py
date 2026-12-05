@@ -26,6 +26,11 @@ class CropProfile:
     def to_dict(self) -> dict:
         return asdict(self)
 
+    @classmethod
+    def from_dict(cls, data: dict) -> CropProfile:
+        valid = {k: v for k, v in data.items() if k in cls.__dataclass_fields__}
+        return cls(**valid)
+
 
 CROP_PROFILES: Dict[str, CropProfile] = {
     "Tomato": CropProfile("Tomato", 0.60, 1.15, 0.80, 18.0, 29.0, 10.0, 24.0, 36.0, 6.0, 6.8, 0.65, 1.35, 2.5, 0.14, 0.05, 0.18),
@@ -57,6 +62,11 @@ class CropState:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict) -> CropState:
+        valid = {k: v for k, v in data.items() if k in cls.__dataclass_fields__}
+        return cls(**valid)
 
 
 def get_crop_profile(crop_type: str) -> CropProfile:

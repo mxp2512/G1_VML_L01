@@ -1,4 +1,5 @@
 from __future__ import annotations
+import copy
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -32,6 +33,11 @@ class ZoneActuators:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict) -> ZoneActuators:
+        valid = {k: v for k, v in data.items() if k in cls.__dataclass_fields__}
+        return cls(**valid)
 
 
 @dataclass
@@ -78,6 +84,30 @@ class ZoneState:
             "crop": self.crop.to_dict(),
             "actuators": self.actuators.to_dict(),
         }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> ZoneState:
+        return cls(
+            zone_id=str(data["zone_id"]),
+            zone_name=str(data.get("zone_name", data["zone_id"])),
+            row=int(data.get("row", 0)),
+            col=int(data.get("col", 0)),
+            area_m2=float(data.get("area_m2", 250.0)),
+            elevation_m=float(data.get("elevation_m", 10.0)),
+            slope_deg=float(data.get("slope_deg", 1.0)),
+            soil=Soil.from_dict(data.get("soil", {})),
+            nutrient=Nutrient.from_dict(data.get("nutrient", {})),
+            crop=CropState.from_dict(data.get("crop", {})),
+            actuators=ZoneActuators.from_dict(data.get("actuators", {})),
+            local_air_temp_c=float(data.get("local_air_temp_c", 25.0)),
+            local_humidity_pct=float(data.get("local_humidity_pct", 68.0)),
+            local_vpd_kpa=float(data.get("local_vpd_kpa", 0.90)),
+            local_par_umol=float(data.get("local_par_umol", 200.0)),
+            local_wind_ms=float(data.get("local_wind_ms", 1.5)),
+            local_co2_ppm=float(data.get("local_co2_ppm", 415.0)),
+            last_irrigation_liters=float(data.get("last_irrigation_liters", 0.0)),
+            last_irrigation_mm=float(data.get("last_irrigation_mm", 0.0)),
+        )
 
     def flat_summary(self) -> dict:
         return {
@@ -147,6 +177,11 @@ class SamplingPolicy:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict) -> SamplingPolicy:
+        valid = {k: v for k, v in data.items() if k in cls.__dataclass_fields__}
+        return cls(**valid)
 
 
 class Farm:
@@ -752,3 +787,90 @@ class Farm:
             f"humidity={agg['humidity_pct']}%, soil_moisture={agg['avg_soil_moisture_pct']}%, "
             f"vpd={agg['vpd_kpa']}kPa, health={agg['avg_crop_health_pct']}%"
         )
+
+    SCHEMA_VERSION = 1
+
+    def to_state(self) -> Dict[str, Any]:
+        """Serialize the complete Farm simulation state into a JSON-safe dictionary."""
+        return {
+            "schema_version": self.SCHEMA_VERSION,
+            "seed": self.seed,
+            "sim_minute": self.sim_minute,
+            "sim_start_time": self.sim_start_time.isoformat(),
+            "step_count": self.step_count,
+            "total_sensor_samples_taken": self.total_sensor_samples_taken,
+            "total_samples_saved_by_adaptive": self.total_samples_saved_by_adaptive,
+            "last_sample_minute": self.last_sample_minute,
+            "force_immediate_sample": self.force_immediate_sample,
+            "scenario": self.scenario.to_dict(),
+            "environment": self.environment.to_dict(),
+            "env_sim": self.env_sim.to_state(),
+            "water": self.water.to_dict(),
+            "sampling_policy": self.sampling_policy.to_dict(),
+            "pending_nutrient_adds": copy.deepcopy(self._pending_nutrient_adds),
+            "pending_fungicide": dict(self._pending_fungicide),
+            "event_log": copy.deepcopy(self.event_log),
+            "zones": [z.to_dict() for z in self.zones.values()],
+        }
+
+    @classmethod
+    def from_state(cls, data: Dict[str, Any]) -> Farm:
+        """Restore a Farm instance from a serialized state dictionary."""
+        schema_version = int(data.get("schema_version", 1))
+        if schema_version != cls.SCHEMA_VERSION:
+            raise ValueError(f"Unsupported farm state schema_version: {schema_version}")
+
+        farm = cls.__new__(cls)
+        farm.seed = int(data.get("seed", 42))
+        farm.scenario = Scenario.from_dict(data.get("scenario") or {})
+
+        env_sim_data = data.get("env_sim")
+        if isinstance(env_sim_data, dict):
+            farm.env_sim = EnvironmentSimulator.from_state(env_sim_data, scenario=farm.scenario, seed=farm.seed)
+        else:
+            farm.env_sim = EnvironmentSimulator(scenario=farm.scenario, seed=farm.seed)
+            if isinstance(data.get("environment"), dict):
+                farm.env_sim.state = Environment.from_dict(data["environment"])
+
+        farm.environment = farm.env_sim.state
+        farm.water = Water.from_dict(data.get("water") or {})
+        farm.sampling_policy = SamplingPolicy.from_dict(data.get("sampling_policy") or {})
+
+        farm.sim_minute = int(data.get("sim_minute", 360))
+        raw_start = data.get("sim_start_time")
+        if isinstance(raw_start, str) and raw_start:
+            farm.sim_start_time = datetime.fromisoformat(raw_start)
+        else:
+            farm.sim_start_time = datetime(2026, 10, 31, 0, 0, 0)
+
+        farm.step_count = int(data.get("step_count", 0))
+        farm.total_sensor_samples_taken = int(data.get("total_sensor_samples_taken", 0))
+        farm.total_samples_saved_by_adaptive = int(data.get("total_samples_saved_by_adaptive", 0))
+        farm.last_sample_minute = int(data.get("last_sample_minute", -999))
+        farm.force_immediate_sample = bool(data.get("force_immediate_sample", True))
+
+        raw_pending_nut = data.get("pending_nutrient_adds") or {}
+        farm._pending_nutrient_adds = {
+            str(zid): {str(k): float(v) for k, v in vals.items()}
+            for zid, vals in raw_pending_nut.items()
+            if isinstance(vals, dict)
+        }
+        raw_pending_fung = data.get("pending_fungicide") or {}
+        farm._pending_fungicide = {str(zid): bool(v) for zid, v in raw_pending_fung.items()}
+        farm.event_log = list(data.get("event_log") or [])[-250:]
+
+        farm.zones = {}
+        raw_zones = data.get("zones") or []
+        zone_items = raw_zones.values() if isinstance(raw_zones, dict) else raw_zones
+        for z_dict in zone_items:
+            if isinstance(z_dict, dict) and "zone_id" in z_dict:
+                zone_obj = ZoneState.from_dict(z_dict)
+                farm.zones[zone_obj.zone_id] = zone_obj
+
+        if not farm.zones:
+            farm.load_zones_from_specs(generate_default_zones())
+
+        first_zone = next(iter(farm.zones.values()))
+        farm.soil = first_zone.soil
+        farm.nutrient = first_zone.nutrient
+        return farm

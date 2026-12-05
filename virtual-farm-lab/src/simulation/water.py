@@ -17,6 +17,11 @@ class Water:
     def to_dict(self) -> dict:
         return asdict(self)
 
+    @classmethod
+    def from_dict(cls, data: dict) -> Water:
+        valid = {k: v for k, v in data.items() if k in cls.__dataclass_fields__}
+        return cls(**valid)
+
     def harvest_rainwater(self, rainfall_mm: float, roof_coverage_ratio: float = 0.65) -> float:
         if rainfall_mm <= 0.0:
             return 0.0

@@ -12,6 +12,7 @@ from contextlib import closing
 class Repository:
     def __init__(self, db_path: Optional[str | Path] = None) -> None:
         self._items: list[dict] = []
+        self._farm_states: dict[str, dict[str, Any]] = {}
         self.db_path = Path(db_path) if db_path else None
         if self.db_path is not None:
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -45,10 +46,16 @@ class Repository:
             "id INTEGER PRIMARY KEY AUTOINCREMENT, "
             "timestamp TEXT, action TEXT, target_zone TEXT, params_json TEXT)"
         )
-        with closing(sqlite3.connect(self.db_path)) as conn:
+        state_sql = (
+            "CREATE TABLE IF NOT EXISTS farm_state ("
+            "farm_id TEXT PRIMARY KEY, "
+            "state_json TEXT NOT NULL)"
+        )
+        with closing(sqlite3.connect(self.db_path, timeout=10.0)) as conn:
             conn.execute(sql)
             conn.execute(faas_sql)
             conn.execute(cmd_sql)
+            conn.execute(state_sql)
             conn.commit()
 
     def add(self, item: dict) -> None:
@@ -163,14 +170,57 @@ class Repository:
         return self._query(
             "SELECT * FROM command_logs ORDER BY id DESC LIMIT ?", (limit,)
         )
+    def load_farm_state(self, farm_id: str) -> Optional[Dict[str, Any]]:
+        """Load the latest persisted simulation state for the given farm_id."""
+        if self.db_path is None:
+            cached = self._farm_states.get(farm_id)
+            return json.loads(json.dumps(cached)) if cached is not None else None
+        with closing(sqlite3.connect(self.db_path, timeout=10.0)) as conn:
+            row = conn.execute(
+                "SELECT state_json FROM farm_state WHERE farm_id = ?",
+                (farm_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        try:
+            loaded = json.loads(row[0])
+        except (TypeError, json.JSONDecodeError):
+            return None
+        return loaded if isinstance(loaded, dict) else None
+
+    def save_farm_state(self, farm_id: str, state: Dict[str, Any]) -> None:
+        """Persist or overwrite the latest simulation state for farm_id in a single transaction."""
+        state_json = json.dumps(state)
+        if self.db_path is None:
+            self._farm_states[farm_id] = json.loads(state_json)
+            return
+        with closing(sqlite3.connect(self.db_path, timeout=10.0)) as conn:
+            conn.execute(
+                "INSERT INTO farm_state (farm_id, state_json) VALUES (?, ?) "
+                "ON CONFLICT(farm_id) DO UPDATE SET state_json = excluded.state_json",
+                (farm_id, state_json),
+            )
+            conn.commit()
+
+    def delete_farm_state(self, farm_id: str) -> None:
+        """Delete the persisted simulation state for farm_id."""
+        self._farm_states.pop(farm_id, None)
+        if self.db_path is None:
+            return
+        with closing(sqlite3.connect(self.db_path, timeout=10.0)) as conn:
+            conn.execute("DELETE FROM farm_state WHERE farm_id = ?", (farm_id,))
+            conn.commit()
+
     def clear(self) -> None:
         self._items.clear()
+        self._farm_states.clear()
         if self.db_path is not None and self.db_path.exists():
             try:
-                with sqlite3.connect(self.db_path) as conn:
+                with closing(sqlite3.connect(self.db_path, timeout=10.0)) as conn:
                     conn.execute("DELETE FROM farm_telemetry")
                     conn.execute("DELETE FROM faas_events")
                     conn.execute("DELETE FROM command_logs")
+                    conn.execute("DELETE FROM farm_state")
                     conn.commit()
             except Exception:
                 pass

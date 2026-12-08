@@ -2,6 +2,7 @@ from __future__ import annotations
 import json
 import os
 import time
+import uuid
 from typing import Callable, Optional, List, Dict, Any
 
 try:
@@ -16,12 +17,16 @@ class MQTTClient:
         host: Optional[str] = None,
         port: Optional[int] = None,
         base_topic: str = "farm/vfl-agro-01",
-        client_id: str = "vfl-gateway-01",
+        client_id: Optional[str] = None,
     ) -> None:
         self.host = host or os.getenv("MQTT_BROKER_HOST", "localhost")
         self.port = int(port or os.getenv("MQTT_BROKER_PORT", "1883"))
         self.base_topic = base_topic
-        self.client_id = client_id
+        if client_id is not None:
+            self.client_id = client_id
+        else:
+            prefix = (os.getenv("MQTT_CLIENT_ID") or "vfl-gateway").strip()
+            self.client_id = f"{prefix}-{uuid.uuid4().hex[:6]}"
         self.connected = False
         self.mode = "LOCAL_BUS_FALLBACK"
         self.messages_published = 0
@@ -127,6 +132,7 @@ class MQTTClient:
         return {
             "connected_broker": self.connected,
             "mode": self.mode,
+            "client_id": self.client_id,
             "host": self.host,
             "port": self.port,
             "messages_published": self.messages_published,

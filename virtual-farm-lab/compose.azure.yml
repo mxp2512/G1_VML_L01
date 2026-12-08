@@ -1,0 +1,52 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: vfl-mosquitto
+    expose:
+      - "1883"
+    volumes:
+      - ./deploy/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto_data:/mosquitto/data
+    restart: unless-stopped
+
+  vfl-faas-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vfl-faas-api
+    command: ["uvicorn", "api.server:app", "--host", "0.0.0.0", "--port", "8080"]
+    environment:
+      - PYTHONPATH=/app/src
+      - MQTT_BROKER_HOST=mosquitto
+      - MQTT_BROKER_PORT=1883
+      - MQTT_CLIENT_ID=vfl-api
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+
+  vfl-dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vfl-dashboard
+    command: ["streamlit", "run", "dashboard/app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+    environment:
+      - PYTHONPATH=/app/src
+      - MQTT_BROKER_HOST=mosquitto
+      - MQTT_BROKER_PORT=1883
+      - MQTT_CLIENT_ID=vfl-dashboard
+      - FAAS_URL=http://vfl-faas-api:8080
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      - mosquitto
+      - vfl-faas-api
+    volumes:
+      - ./data:/app/data
+      - ./config:/app/config
+    restart: unless-stopped
+
+volumes:
+  mosquitto_data:

@@ -7,7 +7,7 @@
 [![Containerization](https://img.shields.io/badge/Container-Docker%20%26%20Kubernetes-2496ED.svg?logo=docker&logoColor=white)](https://www.docker.com/)
 [![Infrastructure as Code](https://img.shields.io/badge/IaC-Terraform-7B42BC.svg?logo=terraform&logoColor=white)](https://www.terraform.io/)
 [![Test Suite](https://img.shields.io/badge/Tests-9%2F9%20Passing-success.svg?logo=pytest&logoColor=white)](tests/test_simulation.py)
-[![Academic Report](https://img.shields.io/badge/Report-16--Page%20PDF%20Included-orange.svg?logo=adobeacrobatreader&logoColor=white)](virtual-farm-lab/report/report.pdf)
+[![Academic Report](https://img.shields.io/badge/Report-16--Page%20PDF%20Included-orange.svg?logo=adobeacrobatreader&logoColor=white)](report/report.pdf)
 
 ---
 
@@ -37,6 +37,7 @@ Engineered to resolve real-world IoT sensor energy constraints and cloud ingesti
 - [Farm Map CSV Specification & Procedural Studio](#farm-map-csv-specification--procedural-studio)
 - [Cloud Deployment & DevOps](#cloud-deployment--devops)
   - [Docker & Docker Compose](#docker--docker-compose)
+  - [Azure VM Deployment & IoT Pipeline Guide](docs/PROJECT_GUIDE.md)
   - [Kubernetes & Knative Serverless](#kubernetes--knative-serverless)
   - [Terraform Google Cloud IaC](#terraform-google-cloud-iac)
 - [Academic Report & Deliverables](#academic-report--deliverables)
@@ -147,88 +148,91 @@ Engineered to resolve real-world IoT sensor energy constraints and cloud ingesti
 
 ```text
 G1_VML_L01/
+├── .gitignore                               # Git ignore rules
+├── .streamlit/
+│   └── config.toml                          # Obsidian Dark theme configuration
+├── Dockerfile                               # Multi-stage production container image
 ├── README.md                                # Root Project Documentation
-├── virtual-farm-lab/                        # Core Application Source Tree
-│   ├── .streamlit/
-│   │   └── config.toml                      # Obsidian Dark theme configuration
-│   ├── config/
-│   │   ├── farm.yaml                        # Default farm dimensions & simulation config
-│   │   ├── sensors.yaml                     # Adaptive sampling thresholds & specs
-│   │   ├── maps/
-│   │   │   ├── default_farm_map.csv         # 6-zone baseline farm map
-│   │   │   ├── terraced_hillside.csv        # Sloped hill drainage farm map
-│   │   │   └── hydro_greenhouse.csv         # Precision greenhouse map
-│   │   └── scenarios/
-│   │       ├── normal.yaml                  # Da Lat highland baseline climate
-│   │       ├── drought.yaml                 # Ninh Thuan severe dry season
-│   │       ├── heavy_rain.yaml              # Mekong tropical downpour
-│   │       ├── heat_wave.yaml               # Central Foehn wind heatwave
-│   │       ├── cold_snap.yaml               # Northern mountain frost
-│   │       └── sensor_fault_storm.yaml      # Squall line with electrical noise
-│   ├── dashboard/
-│   │   └── app.py                           # Ember Dark Streamlit Dashboard (5 workspaces)
-│   ├── data/
-│   │   ├── .gitkeep
-│   │   └── virtual_farm.db                  # Local SQLite time-series telemetry DB
-│   ├── deploy/
-│   │   ├── mosquitto/
-│   │   │   └── mosquitto.conf               # Eclipse Mosquitto MQTT configuration
-│   │   ├── k8s/
-│   │   │   ├── deployments.yaml             # Kubernetes Service & Deployment manifests
-│   │   │   └── knative-faas.yaml            # Knative Serverless Service (Scale-to-Zero)
-│   │   └── terraform/
-│   │       ├── main.tf                      # GCP GKE, Artifact Registry, Cloud SQL
-│   │       ├── variables.tf                 # Terraform variables definition
-│   │       └── outputs.tf                   # Cluster endpoints and connection strings
-│   ├── report/
-│   │   ├── figures/                         # High-resolution architectural figures
-│   │   │   ├── fig1_system_architecture.png
-│   │   │   ├── fig2_diurnal_sampling.png
-│   │   │   ├── fig3_faas_cost_comparison.png
-│   │   │   ├── fig4_multizone_grid_runoff.png
-│   │   │   ├── fig5_soil_water_dynamics.png
-│   │   │   └── fig6_dashboard_wireframe.png
-│   │   └── report.pdf                       # Complete 16-page academic & engineering report
-│   ├── src/
-│   │   ├── analytics/                       # KPI calculations & FaaS economic modeling
-│   │   │   ├── __init__.py
-│   │   │   └── statistics.py
-│   │   ├── api/                             # REST API & Serverless FaaS ingest endpoint
-│   │   │   ├── __init__.py
-│   │   │   └── server.py
-│   │   ├── communication/                   # MQTT publisher/subscriber client
-│   │   │   ├── __init__.py
-│   │   │   └── mqtt_client.py
-│   │   ├── sensors/                         # Adaptive diurnal sensor suite & fault injector
-│   │   │   ├── __init__.py
-│   │   │   ├── base.py
-│   │   │   ├── humidity.py
-│   │   │   ├── soil_moisture.py
-│   │   │   └── temperature.py
-│   │   ├── simulation/                      # Core biophysical simulation engine
-│   │   │   ├── __init__.py
-│   │   │   ├── crop.py
-│   │   │   ├── environment.py
-│   │   │   ├── farm.py
-│   │   │   ├── map_loader.py
-│   │   │   ├── nutrient.py
-│   │   │   ├── scenario.py
-│   │   │   ├── soil.py
-│   │   │   └── water.py
-│   │   ├── storage/                         # Thread-safe SQLite time-series storage
-│   │   │   ├── __init__.py
-│   │   │   └── repository.py
-│   │   ├── utils/                           # Math helpers & unit conversions
-│   │   │   ├── __init__.py
-│   │   │   └── helpers.py
-│   │   └── main.py                          # Headless CLI entry point
-│   ├── tests/
+├── compose.azure.yml                        # Azure VM Compose stack (loopback-secured)
+├── docker-compose.yml                       # Local Compose stack (Dashboard + API + MQTT)
+├── requirements.txt                         # Pinned project dependencies
+├── config/
+│   ├── farm.yaml                            # Default farm dimensions & simulation config
+│   ├── sensors.yaml                         # Adaptive sampling thresholds & specs
+│   ├── maps/
+│   │   ├── default_farm_map.csv             # 6-zone baseline farm map
+│   │   ├── greenhouse_hydro_farm.csv        # Precision greenhouse map
+│   │   └── highland_terraced_farm.csv       # Sloped hill drainage farm map
+│   └── scenarios/
+│       ├── normal.yaml                      # Da Lat highland baseline climate
+│       ├── drought.yaml                     # Ninh Thuan severe dry season
+│       ├── heavy_rain.yaml                  # Mekong tropical downpour
+│       ├── heat_wave.yaml                   # Central Foehn wind heatwave
+│       ├── cold_snap.yaml                   # Northern mountain frost
+│       └── sensor_fault_storm.yaml          # Squall line with electrical noise
+├── dashboard/
+│   └── app.py                               # Ember Dark Streamlit Dashboard (5 workspaces)
+├── data/
+│   └── .gitkeep                             # Local SQLite time-series telemetry DB folder
+├── deploy/
+│   ├── mosquitto/
+│   │   └── mosquitto.conf                   # Eclipse Mosquitto MQTT configuration
+│   ├── azure-seminar/                       # Azure k3d + Knative seminar benchmark scripts
+│   ├── k8s/                                 # Kubernetes & Knative manifests + benchmark logs
+│   └── terraform/
+│       ├── main.tf                          # GCP GKE, Artifact Registry, Cloud SQL
+│       ├── variables.tf                     # Terraform variables definition
+│       └── outputs.tf                       # Cluster endpoints and connection strings
+├── docs/
+│   └── PROJECT_GUIDE.md                     # Consolidated Azure Deploy & IoT/MQTT/FaaS Guide
+├── report/
+│   ├── figures/                             # High-resolution architectural figures
+│   └── report.pdf                           # Complete 16-page academic & engineering report
+├── slides/
+│   └── gke_cloud_slides.pdf                 # Cloud presentation slides
+├── src/
+│   ├── analytics/                           # KPI calculations & FaaS economic modeling
 │   │   ├── __init__.py
-│   │   └── test_simulation.py               # 9 end-to-end integration & unit tests
-│   ├── Dockerfile                           # Multi-stage production container image
-│   ├── docker-compose.yml                   # Compose stack (Dashboard + API + MQTT)
-│   ├── README.md                            # Package-level documentation
-│   └── requirements.txt                     # Pinned project dependencies
+│   │   └── statistics.py
+│   ├── api/                                 # REST API & Serverless FaaS ingest endpoint
+│   │   ├── __init__.py
+│   │   └── server.py
+│   ├── communication/                       # MQTT client, event detector, FaaS client & consumer
+│   │   ├── __init__.py
+│   │   ├── consumer.py
+│   │   ├── event_detector.py
+│   │   ├── faas_client.py
+│   │   └── mqtt_client.py
+│   ├── sensors/                             # Adaptive diurnal sensor suite & fault injector
+│   │   ├── __init__.py
+│   │   ├── base.py
+│   │   ├── humidity.py
+│   │   ├── soil_moisture.py
+│   │   └── temperature.py
+│   ├── simulation/                          # Core biophysical simulation engine
+│   │   ├── __init__.py
+│   │   ├── crop.py
+│   │   ├── environment.py
+│   │   ├── farm.py
+│   │   ├── map_loader.py
+│   │   ├── nutrient.py
+│   │   ├── scenario.py
+│   │   ├── soil.py
+│   │   └── water.py
+│   ├── storage/                             # Thread-safe SQLite time-series storage
+│   │   ├── __init__.py
+│   │   └── repository.py
+│   ├── utils/                               # Logging helpers
+│   │   ├── __init__.py
+│   │   └── logger.py
+│   └── main.py                              # Headless CLI entry point
+└── tests/
+    ├── test_consumer.py                     # Closed-loop MQTT-to-FaaS consumer tests
+    ├── test_event_detector.py               # Anomaly detection & cooldown tests
+    ├── test_faas_client.py                  # FaaS HTTP client & payload mapping tests
+    ├── test_mqtt_client.py                  # MQTT client ID & fallback tests
+    ├── test_repository_faas.py              # SQLite FaaS events & command logs tests
+    └── test_simulation.py                   # End-to-end simulation & UI tests
 ```
 
 ---
@@ -246,8 +250,8 @@ Clone the repository and install dependencies:
 
 ```bash
 # Clone the repository
-git clone https://github.com/nam-ng-dp/G1_VML_L01.git
-cd G1_VML_L01/virtual-farm-lab
+git clone https://github.com/mxp2512/G1_VML_L01.git
+cd G1_VML_L01
 
 # Create and activate a Python virtual environment
 python3 -m venv .venv
@@ -265,7 +269,6 @@ pip install -r requirements.txt
 Launch the Streamlit web dashboard in dark mode:
 
 ```bash
-cd virtual-farm-lab
 PYTHONPATH=src streamlit run dashboard/app.py
 ```
 
@@ -282,13 +285,11 @@ Open your browser at **`http://localhost:8501`**.
 For automated batch runs, server environments, or data export:
 
 ```bash
-cd virtual-farm-lab
-
 # Run 144 steps (24 hours at 10-minute intervals) under normal highland weather
 PYTHONPATH=src python3 -m main --steps 144 --scenario normal
 
 # Run 288 steps (48 hours) under drought conditions and output JSON summary
-PYTHONPATH=src python3 -m main --steps 288 --scenario drought --map config/maps/terraced_hillside.csv
+PYTHONPATH=src python3 -m main --steps 288 --scenario drought --map config/maps/highland_terraced_farm.csv
 ```
 
 ---
@@ -298,7 +299,6 @@ PYTHONPATH=src python3 -m main --steps 288 --scenario drought --map config/maps/
 To run the stateless HTTP server simulating cloud serverless function invocation:
 
 ```bash
-cd virtual-farm-lab
 PYTHONPATH=src uvicorn api.server:app --host 0.0.0.0 --port 8000 --reload
 ```
 
@@ -324,10 +324,11 @@ Response:
 
 ### 4. Running Automated Test Suite
 
-Run all 9 unit and integration tests verifying physics, sampling policies, CSV parsing, MQTT telemetry, FaaS economics, and dashboard rendering:
+Run the automated test suite verifying physics, sampling policies, CSV parsing, MQTT telemetry, FaaS economics, and dashboard rendering:
 
 ```bash
-cd virtual-farm-lab
+PYTHONPATH=src pytest -v
+# Or run only the core simulation suite:
 PYTHONPATH=src pytest -v tests/test_simulation.py
 ```
 
@@ -462,19 +463,23 @@ Z-06,South Terrace 2,2,1,16.5,750,Coffee,loam,5.0,29.0,6.1,135,48,120,0.0,0.0,Tr
 ## Cloud Deployment & DevOps
 
 ### Docker & Docker Compose
-The platform provides a production multi-stage Docker build packaging the Streamlit UI, FastAPI service, and simulation core.
+The platform provides a production Docker build (`Dockerfile`) packaging the Streamlit UI, FastAPI service, and simulation core, with two Compose profiles at the repository root:
 
-To spin up the entire cluster (Dashboard + Ingest API + Eclipse Mosquitto MQTT Broker):
-
-```bash
-cd virtual-farm-lab
-docker-compose up -d --build
-```
+- **Local Development (`docker-compose.yml`)**:
+  ```bash
+  docker compose up -d --build
+  ```
+- **Azure VM Production (`compose.azure.yml`, loopback-bound `127.0.0.1` ports + internal Mosquitto)**:
+  ```bash
+  docker compose -f compose.azure.yml up -d --build
+  ```
 
 Services exposed:
 - **Streamlit Dashboard**: `http://localhost:8501`
-- **FastAPI / FaaS Ingestion**: `http://localhost:8000/docs`
-- **Eclipse Mosquitto MQTT**: `localhost:1883`
+- **FastAPI / FaaS Ingestion**: `http://localhost:8080/docs` (in Compose) or `http://localhost:8000/docs` (standalone `uvicorn`)
+- **Eclipse Mosquitto MQTT**: `localhost:1883` (internal Docker network in `compose.azure.yml`)
+
+For step-by-step Azure VM deployment (SSH tunnel & Azure Portal) and IoT/MQTT/FaaS pipeline integration notes, see [`docs/PROJECT_GUIDE.md`](docs/PROJECT_GUIDE.md).
 
 ---
 
@@ -500,7 +505,7 @@ kubectl get pods -n virtual-farm
 Automate Google Cloud Platform infrastructure provisioning including Google Kubernetes Engine (GKE), Google Artifact Registry, and Cloud SQL:
 
 ```bash
-cd virtual-farm-lab/deploy/terraform
+cd deploy/terraform
 
 # Initialize Terraform providers
 terraform init
@@ -518,7 +523,7 @@ terraform apply tfplan.binary
 
 This repository includes a comprehensive, publication-grade academic report:
 
-- **Location**: [`virtual-farm-lab/report/report.pdf`](virtual-farm-lab/report/report.pdf)
+- **Location**: [`report/report.pdf`](report/report.pdf)
 - **Length**: 16 Pages, 8 Full Chapters.
 - **Visuals**: 6 high-resolution vector diagrams and benchmark graphs:
   1. *Fig 1: End-to-End Cloud-Native Edge-to-Cloud IoT Architecture*
@@ -535,7 +540,7 @@ This repository includes a comprehensive, publication-grade academic report:
 
 - **Course**: Cloud Computing (Điện toán đám mây)
 - **Assignment Group**: **G1 - L01**
-- **Git Branch**: `feature/virtual-farm-lab-complete` (Protected `main` branch workflow)
+- **Git Branch**: `main`
 - **Project Name**: Virtual Farm Lab (VML)
 
 ---

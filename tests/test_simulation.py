@@ -168,22 +168,39 @@ def test_faas_economics_and_endpoint() -> None:
     assert average([10.0, 20.0, 30.0]) == 20.0
 
 
-def test_dashboard_renders_cleanly() -> None:
+def test_dashboard_renders_cleanly(tmp_path: Path, monkeypatch) -> None:
     from streamlit.testing.v1 import AppTest
+    from storage import FarmManager
+
+    monkeypatch.setenv("VFL_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("VFL_ENABLE_MQTT", "0")
+
+    mgr = FarmManager(tmp_path, enable_mqtt=False)
+    admin = mgr.register_user("demo_admin", "secret123")
+    created = mgr.create_farm_for_user(admin["id"], "Demo Cloud Farm")
+    fid = created["farm_id"]
+
     app_path = str(ROOT_DIR / "dashboard" / "app.py")
     at = AppTest.from_file(app_path, default_timeout=30)
     at.run(timeout=30)
     assert not at.exception
     assert at.session_state["lang"] == "en"
+
+    at.text_input(key="auth_login_user").set_value("demo_admin")
+    at.text_input(key="auth_login_pw").set_value("secret123")
+    at.button(key="btn_login_submit").click().run(timeout=30)
+    assert not at.exception
+    assert at.session_state["auth_user"]["username"] == "demo_admin"
+
+    at.button(key=f"btn_lobby_open_0_{fid}").click().run(timeout=30)
+    assert not at.exception
+    assert at.session_state["active_farm_id"] == fid
     assert len(at.button) >= 8
 
-    for page_key in ["overview", "controls", "charts", "sensors", "map_gen"]:
+    for page_key in ["overview", "controls", "charts", "sensors", "map_gen", "admin"]:
         at.radio[0].set_value(page_key).run(timeout=30)
         assert not at.exception
 
-    for btn in at.button:
-        if "Tiếng Việt" in btn.label:
-            btn.click().run(timeout=30)
-            break
+    at.button(key="btn_lang_toggle").click().run(timeout=30)
     assert at.session_state["lang"] == "vi"
     assert not at.exception

@@ -17,6 +17,12 @@ class Repository:
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
             self._init_sqlite()
 
+    def _connect(self):
+        conn = sqlite3.connect(str(self.db_path), timeout=5.0)
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA busy_timeout=5000;")
+        return closing(conn)
+
     def _init_sqlite(self) -> None:
         if self.db_path is None:
             return
@@ -45,11 +51,11 @@ class Repository:
             "id INTEGER PRIMARY KEY AUTOINCREMENT, "
             "timestamp TEXT, action TEXT, target_zone TEXT, params_json TEXT)"
         )
-        with closing(sqlite3.connect(self.db_path)) as conn:
-            conn.execute(sql)
-            conn.execute(faas_sql)
-            conn.execute(cmd_sql)
-            conn.commit()
+        with self._connect() as conn:
+            with conn:
+                conn.execute(sql)
+                conn.execute(faas_sql)
+                conn.execute(cmd_sql)
 
     def add(self, item: dict) -> None:
         self._items.append(item)
@@ -68,35 +74,35 @@ class Repository:
                 ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
             )
             try:
-                with sqlite3.connect(self.db_path) as conn:
-                    conn.execute(
-                        ins_sql,
-                        (
-                            str(item.get("timestamp", "")),
-                            int(item.get("sim_minute", 0)),
-                            str(item.get("scenario_id", "normal")),
-                            float(item.get("air_temp_c", 0.0)),
-                            float(item.get("humidity_pct", 0.0)),
-                            float(item.get("vpd_kpa", 0.0)),
-                            float(item.get("solar_par_umol", 0.0)),
-                            float(item.get("wind_speed_ms", 0.0)),
-                            float(item.get("rainfall_mm", 0.0)),
-                            float(item.get("et0_mm_hr", 0.0)),
-                            float(item.get("avg_soil_moisture_pct", 0.0)),
-                            float(item.get("avg_soil_temp_c", 0.0)),
-                            float(item.get("avg_nitrogen_mg_kg", 0.0)),
-                            float(item.get("avg_phosphorus_mg_kg", 0.0)),
-                            float(item.get("avg_potassium_mg_kg", 0.0)),
-                            float(item.get("avg_soil_ph", 0.0)),
-                            float(item.get("avg_soil_ec_ds_m", 0.0)),
-                            float(item.get("avg_crop_health_pct", 0.0)),
-                            float(item.get("avg_disease_risk_pct", 0.0)),
-                            float(item.get("reservoir_liters", 0.0)),
-                            int(item.get("sampling_interval_min", 10)),
-                            json.dumps(item),
-                        ),
-                    )
-                    conn.commit()
+                with self._connect() as conn:
+                    with conn:
+                        conn.execute(
+                            ins_sql,
+                            (
+                                str(item.get("timestamp", "")),
+                                int(item.get("sim_minute", 0)),
+                                str(item.get("scenario_id", "normal")),
+                                float(item.get("air_temp_c", 0.0)),
+                                float(item.get("humidity_pct", 0.0)),
+                                float(item.get("vpd_kpa", 0.0)),
+                                float(item.get("solar_par_umol", 0.0)),
+                                float(item.get("wind_speed_ms", 0.0)),
+                                float(item.get("rainfall_mm", 0.0)),
+                                float(item.get("et0_mm_hr", 0.0)),
+                                float(item.get("avg_soil_moisture_pct", 0.0)),
+                                float(item.get("avg_soil_temp_c", 0.0)),
+                                float(item.get("avg_nitrogen_mg_kg", 0.0)),
+                                float(item.get("avg_phosphorus_mg_kg", 0.0)),
+                                float(item.get("avg_potassium_mg_kg", 0.0)),
+                                float(item.get("avg_soil_ph", 0.0)),
+                                float(item.get("avg_soil_ec_ds_m", 0.0)),
+                                float(item.get("avg_crop_health_pct", 0.0)),
+                                float(item.get("avg_disease_risk_pct", 0.0)),
+                                float(item.get("reservoir_liters", 0.0)),
+                                int(item.get("sampling_interval_min", 10)),
+                                json.dumps(item),
+                            ),
+                        )
             except Exception:
                 pass
 
@@ -108,7 +114,7 @@ class Repository:
         """Chạy SELECT và trả về list dict. Không có DB thì trả list rỗng."""
         if self.db_path is None:
             return []
-        with sqlite3.connect(self.db_path) as conn:
+        with self._connect() as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(sql, params).fetchall()
         return [dict(r) for r in rows]
@@ -117,40 +123,40 @@ class Repository:
         """Lưu 1 lần gọi Serverless FaaS."""
         if self.db_path is None:
             return
-        with sqlite3.connect(self.db_path) as conn:
-            conn.execute(
-                "INSERT INTO faas_events ("
-                "timestamp, sim_minute, zone_id, trigger_reason, "
-                "soil_moisture_pct, recommended_action, "
-                "predicted_next_moisture_pct, faas_exec_ms, http_rtt_ms, success"
-                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    str(event.get("timestamp", "")),
-                    int(event.get("sim_minute", 0)),
-                    str(event.get("zone_id", "")),
-                    str(event.get("trigger_reason", "")),
-                    event.get("soil_moisture_pct"),
-                    str(event.get("recommended_action", "")),
-                    event.get("predicted_next_moisture_pct"),
-                    float(event.get("faas_exec_ms", 0.0)),
-                    float(event.get("http_rtt_ms", 0.0)),
-                    1 if event.get("success", True) else 0,
-                ),
-            )
-            conn.commit()
+        with self._connect() as conn:
+            with conn:
+                conn.execute(
+                    "INSERT INTO faas_events ("
+                    "timestamp, sim_minute, zone_id, trigger_reason, "
+                    "soil_moisture_pct, recommended_action, "
+                    "predicted_next_moisture_pct, faas_exec_ms, http_rtt_ms, success"
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        str(event.get("timestamp", "")),
+                        int(event.get("sim_minute", 0)),
+                        str(event.get("zone_id", "")),
+                        str(event.get("trigger_reason", "")),
+                        event.get("soil_moisture_pct"),
+                        str(event.get("recommended_action", "")),
+                        event.get("predicted_next_moisture_pct"),
+                        float(event.get("faas_exec_ms", 0.0)),
+                        float(event.get("http_rtt_ms", 0.0)),
+                        1 if event.get("success", True) else 0,
+                    ),
+                )
 
     def add_command_log(self, action: str, target_zone: str = "ALL",
                         params: Optional[dict] = None, timestamp: str = "") -> None:
         """Lưu lịch sử lệnh điều khiển (tưới, bón phân...)."""
         if self.db_path is None:
             return
-        with sqlite3.connect(self.db_path) as conn:
-            conn.execute(
-                "INSERT INTO command_logs (timestamp, action, target_zone, params_json) "
-                "VALUES (?, ?, ?, ?)",
-                (timestamp, action, target_zone, json.dumps(params or {})),
-            )
-            conn.commit()
+        with self._connect() as conn:
+            with conn:
+                conn.execute(
+                    "INSERT INTO command_logs (timestamp, action, target_zone, params_json) "
+                    "VALUES (?, ?, ?, ?)",
+                    (timestamp, action, target_zone, json.dumps(params or {})),
+                )
 
     def get_recent_faas_events(self, limit: int = 50) -> list[dict]:
         """N lần gọi FaaS gần nhất, mới nhất ở đầu."""
@@ -167,11 +173,11 @@ class Repository:
         self._items.clear()
         if self.db_path is not None and self.db_path.exists():
             try:
-                with sqlite3.connect(self.db_path) as conn:
-                    conn.execute("DELETE FROM farm_telemetry")
-                    conn.execute("DELETE FROM faas_events")
-                    conn.execute("DELETE FROM command_logs")
-                    conn.commit()
+                with self._connect() as conn:
+                    with conn:
+                        conn.execute("DELETE FROM farm_telemetry")
+                        conn.execute("DELETE FROM faas_events")
+                        conn.execute("DELETE FROM command_logs")
             except Exception:
                 pass
     def to_csv_text(self) -> str:

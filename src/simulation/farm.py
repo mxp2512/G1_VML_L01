@@ -159,15 +159,26 @@ class Farm:
         scenario: Scenario | None = None,
         zone_specs: List[ZoneSpec] | None = None,
         seed: int = 42,
+        start_time: datetime | None = None,
     ) -> None:
         self.seed = seed
         self.scenario = scenario or Scenario()
         self.env_sim = EnvironmentSimulator(scenario=self.scenario, seed=seed)
-        self.environment = environment or self.env_sim.state
+        if start_time is not None:
+            st_dt = start_time.replace(tzinfo=None)
+            self.sim_start_time: datetime = st_dt.replace(hour=0, minute=0, microsecond=0)
+            self.sim_minute: int = st_dt.hour * 60 + st_dt.minute
+            if environment is None:
+                self.environment = self.env_sim.step(sim_minute=self.sim_minute, dt_minutes=0)
+                self.env_sim.state = self.environment
+            else:
+                self.environment = environment
+        else:
+            self.sim_minute = 360
+            self.sim_start_time = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+            self.environment = environment or self.env_sim.state
         self.water = water or Water()
         self.sampling_policy = SamplingPolicy()
-        self.sim_minute: int = 360
-        self.sim_start_time: datetime = datetime(2026, 10, 31, 0, 0, 0)
         self.step_count: int = 0
         self.total_sensor_samples_taken: int = 0
         self.total_samples_saved_by_adaptive: int = 0
@@ -263,9 +274,26 @@ class Farm:
     def export_map_csv(self) -> str:
         return export_zones_to_csv_text(self.export_current_map_Specs())
 
+    def current_datetime(self) -> datetime:
+        return self.sim_start_time + timedelta(minutes=self.sim_minute)
+
     def current_timestamp_iso(self) -> str:
-        dt = self.sim_start_time + timedelta(minutes=self.sim_minute)
-        return dt.strftime("%Y-%m-%d %H:%M:%S")
+        return self.current_datetime().strftime("%Y-%m-%d %H:%M:%S")
+
+    def rebase_clock_to(self, target_now: datetime) -> int:
+        st_dt = target_now.replace(tzinfo=None)
+        old_min = int(self.sim_minute)
+        target_mod = st_dt.hour * 60 + st_dt.minute
+        days_offset = max(0, (old_min - target_mod + 1439) // 1440)
+        new_min = days_offset * 1440 + target_mod
+        delta_min = new_min - old_min
+        self.sim_start_time = st_dt.replace(hour=0, minute=0, microsecond=0) - timedelta(days=days_offset)
+        self.sim_minute = new_min
+        if self.last_sample_minute >= 0:
+            self.last_sample_minute += delta_min
+        self.environment = self.env_sim.step(sim_minute=self.sim_minute, dt_minutes=0)
+        self.env_sim.state = self.environment
+        return delta_min
 
     def _log_event(self, category: str, message: str, zone_id: str = "ALL") -> None:
         self.event_log.append(
@@ -752,3 +780,119 @@ class Farm:
             f"humidity={agg['humidity_pct']}%, soil_moisture={agg['avg_soil_moisture_pct']}%, "
             f"vpd={agg['vpd_kpa']}kPa, health={agg['avg_crop_health_pct']}%"
         )
+
+    def to_state_dict(self) -> dict:
+        """Serialize complete Farm simulation state for persistent SQLite sync."""
+        return {
+            "seed": int(self.seed),
+            "sim_minute": int(self.sim_minute),
+            "sim_start_time": self.sim_start_time.isoformat(),
+            "step_count": int(self.step_count),
+            "total_sensor_samples_taken": int(self.total_sensor_samples_taken),
+            "total_samples_saved_by_adaptive": int(self.total_samples_saved_by_adaptive),
+            "last_sample_minute": int(self.last_sample_minute),
+            "force_immediate_sample": bool(self.force_immediate_sample),
+            "scenario": self.scenario.to_dict(),
+            "environment": self.environment.to_dict(),
+            "env_sim": {
+                "altitude_m": float(self.env_sim.altitude_m),
+                "pressure_hpa": float(self.env_sim.pressure_hpa),
+                "_cloud_state": float(self.env_sim._cloud_state),
+                "_wind_state": float(self.env_sim._wind_state),
+                "_rain_active": bool(self.env_sim._rain_active),
+                "_rain_remaining_min": int(self.env_sim._rain_remaining_min),
+                "temp_offset_c": float(self.env_sim.temp_offset_c),
+                "humidity_offset_pct": float(self.env_sim.humidity_offset_pct),
+                "wind_override_ms": self.env_sim.wind_override_ms,
+                "rain_override_mm_hr": self.env_sim.rain_override_mm_hr,
+                "par_override_umol": self.env_sim.par_override_umol,
+                "rng_state": [
+                    self.env_sim.rng.getstate()[0],
+                    list(self.env_sim.rng.getstate()[1]),
+                    self.env_sim.rng.getstate()[2],
+                ],
+            },
+            "water": self.water.to_dict(),
+            "sampling_policy": self.sampling_policy.to_dict(),
+            "zones": [z.to_dict() for z in self.zones.values()],
+            "_pending_nutrient_adds": {k: dict(v) for k, v in self._pending_nutrient_adds.items()},
+            "_pending_fungicide": {k: bool(v) for k, v in self._pending_fungicide.items()},
+            "event_log": list(self.event_log[-250:]),
+        }
+
+    @classmethod
+    def from_state_dict(cls, data: dict) -> "Farm":
+        """Reconstruct a Farm instance from a serialized state snapshot."""
+        farm = cls.__new__(cls)
+        farm.seed = int(data.get("seed", 42))
+        farm.scenario = Scenario(**data["scenario"])
+        farm.environment = Environment(**data["environment"])
+        farm.water = Water(**data["water"])
+        farm.sampling_policy = SamplingPolicy(**data["sampling_policy"])
+        farm.sim_minute = int(data.get("sim_minute", 360))
+        farm.sim_start_time = datetime.fromisoformat(str(data["sim_start_time"]))
+        farm.step_count = int(data.get("step_count", 0))
+        farm.total_sensor_samples_taken = int(data.get("total_sensor_samples_taken", 0))
+        farm.total_samples_saved_by_adaptive = int(data.get("total_samples_saved_by_adaptive", 0))
+        farm.last_sample_minute = int(data.get("last_sample_minute", -999))
+        farm.force_immediate_sample = bool(data.get("force_immediate_sample", True))
+
+        farm.env_sim = EnvironmentSimulator(
+            scenario=farm.scenario,
+            seed=farm.seed + max(1, farm.step_count),
+        )
+        es = data.get("env_sim", {})
+        farm.env_sim.altitude_m = float(es.get("altitude_m", farm.env_sim.altitude_m))
+        farm.env_sim.pressure_hpa = float(es.get("pressure_hpa", farm.env_sim.pressure_hpa))
+        farm.env_sim._cloud_state = float(es.get("_cloud_state", farm.env_sim._cloud_state))
+        farm.env_sim._wind_state = float(es.get("_wind_state", farm.env_sim._wind_state))
+        farm.env_sim._rain_active = bool(es.get("_rain_active", farm.env_sim._rain_active))
+        farm.env_sim._rain_remaining_min = int(es.get("_rain_remaining_min", farm.env_sim._rain_remaining_min))
+        farm.env_sim.temp_offset_c = float(es.get("temp_offset_c", 0.0))
+        farm.env_sim.humidity_offset_pct = float(es.get("humidity_offset_pct", 0.0))
+        farm.env_sim.wind_override_ms = es.get("wind_override_ms")
+        farm.env_sim.rain_override_mm_hr = es.get("rain_override_mm_hr")
+        farm.env_sim.par_override_umol = es.get("par_override_umol")
+        rng_state = es.get("rng_state")
+        if isinstance(rng_state, (list, tuple)) and len(rng_state) == 3:
+            farm.env_sim.rng.setstate((rng_state[0], tuple(rng_state[1]), rng_state[2]))
+        farm.env_sim.state = farm.environment
+        farm.env_sim.scenario = farm.scenario
+
+        farm._pending_nutrient_adds = {k: dict(v) for k, v in data.get("_pending_nutrient_adds", {}).items()}
+        farm._pending_fungicide = {k: bool(v) for k, v in data.get("_pending_fungicide", {}).items()}
+        farm.event_log = list(data.get("event_log", [])[-250:])
+
+        farm.zones = {}
+        for zd in data.get("zones", []):
+            zone = ZoneState(
+                zone_id=zd["zone_id"],
+                zone_name=zd["zone_name"],
+                row=int(zd["row"]),
+                col=int(zd["col"]),
+                area_m2=float(zd["area_m2"]),
+                elevation_m=float(zd["elevation_m"]),
+                slope_deg=float(zd["slope_deg"]),
+                soil=Soil(**zd["soil"]),
+                nutrient=Nutrient(**zd["nutrient"]),
+                crop=CropState(**zd["crop"]),
+                actuators=ZoneActuators(**zd["actuators"]),
+                local_air_temp_c=float(zd.get("local_air_temp_c", 25.0)),
+                local_humidity_pct=float(zd.get("local_humidity_pct", 68.0)),
+                local_vpd_kpa=float(zd.get("local_vpd_kpa", 0.90)),
+                local_par_umol=float(zd.get("local_par_umol", 200.0)),
+                local_wind_ms=float(zd.get("local_wind_ms", 1.5)),
+                local_co2_ppm=float(zd.get("local_co2_ppm", 415.0)),
+                last_irrigation_liters=float(zd.get("last_irrigation_liters", 0.0)),
+                last_irrigation_mm=float(zd.get("last_irrigation_mm", 0.0)),
+            )
+            farm.zones[zone.zone_id] = zone
+
+        if farm.zones:
+            first_zone = next(iter(farm.zones.values()))
+            farm.soil = first_zone.soil
+            farm.nutrient = first_zone.nutrient
+        else:
+            farm.soil = Soil()
+            farm.nutrient = Nutrient()
+        return farm

@@ -107,11 +107,9 @@ def test_farm_creation_unique_id_and_join_rbac(tmp_path: Path) -> None:
     admin = mgr.register_user("admin_a", "pass1234")
     bob = mgr.register_user("bob", "pass1234")
 
-    with pytest.raises(PermissionError):
-        mgr.create_farm_for_user(bob["id"], "Unauthorized Farm")
-
+    # Multiplayer multi-owner: any registered user can create farms and also join others' farms
     farm1 = mgr.create_farm_for_user(admin["id"], "Highland Coffee")
-    farm2 = mgr.create_farm_for_user(admin["id"], "Delta Greenhouse")
+    farm2 = mgr.create_farm_for_user(bob["id"], "Delta Greenhouse")
     fid1, fid2 = farm1["farm_id"], farm2["farm_id"]
     assert fid1 != fid2
     assert (tmp_path / "system.db").exists()
@@ -123,12 +121,29 @@ def test_farm_creation_unique_id_and_join_rbac(tmp_path: Path) -> None:
 
     with pytest.raises(PermissionError):
         mgr.open_farm_by_id(bob["id"], fid1)
+    with pytest.raises(PermissionError):
+        mgr.open_farm_by_id(admin["id"], fid2)
 
     mgr.grant_permission(fid1, admin["id"], "bob", "operator", ["Z-01", "Z-02"])
-    ctx_bob = mgr.open_farm_by_id(bob["id"], fid1.lower())
-    assert ctx_bob["farm_id"] == fid1
-    assert ctx_bob["visible_zones"] == ["Z-01", "Z-02"]
-    assert ctx_bob["permission"]["is_admin"] is False
+    mgr.grant_permission(fid2, bob["id"], "admin_a", "viewer", ["Z-03"])
+
+    # Bob is operator on farm1 AND full admin on his own farm2
+    ctx_bob_f1 = mgr.open_farm_by_id(bob["id"], fid1.lower())
+    assert ctx_bob_f1["farm_id"] == fid1
+    assert ctx_bob_f1["visible_zones"] == ["Z-01", "Z-02"]
+    assert ctx_bob_f1["permission"]["is_admin"] is False
+    assert ctx_bob_f1["permission"]["role"] == "operator"
+
+    ctx_bob_f2 = mgr.open_farm_by_id(bob["id"], fid2)
+    assert ctx_bob_f2["permission"]["is_admin"] is True
+
+    # Admin_a is strictly read-only viewer on farm2 and cannot delete farm2
+    ctx_adm_f2 = mgr.open_farm_by_id(admin["id"], fid2)
+    assert ctx_adm_f2["permission"]["is_admin"] is False
+    assert ctx_adm_f2["permission"]["role"] == "viewer"
+    assert ctx_adm_f2["visible_zones"] == ["Z-03"]
+    with pytest.raises(PermissionError):
+        mgr.delete_farm(fid2, admin["id"])
 
 
 def test_strict_rbac_enforcement_operator_and_viewer(tmp_path: Path) -> None:
@@ -425,7 +440,7 @@ def test_dashboard_multi_user_rbac_and_admin_flow(tmp_path: Path, monkeypatch) -
     at_admin.radio[0].set_value("charts").run(timeout=30)
     assert not at_admin.exception
 
-    # 2. Bob signs in in a separate AppTest session: MUST NOT see Create Farm card
+    # 2. Bob signs in in a separate AppTest session: sees BOTH Join Farm & Create Farm cards
     at_bob = AppTest.from_file(app_path, default_timeout=30)
     at_bob.run(timeout=30)
     at_bob.text_input(key="auth_login_user").set_value("bob_op")
@@ -433,9 +448,8 @@ def test_dashboard_multi_user_rbac_and_admin_flow(tmp_path: Path, monkeypatch) -
     at_bob.button(key="btn_login_submit").click().run(timeout=30)
     assert not at_bob.exception
     assert at_bob.session_state["auth_user"]["username"] == "bob_op"
-    assert at_bob.session_state["auth_user"]["is_system_admin"] is False
     assert any(b.key == "btn_open_farm_by_id" for b in at_bob.button)
-    assert not any(b.key == "btn_create_farm" for b in at_bob.button)
+    assert any(b.key == "btn_create_farm" for b in at_bob.button)
 
     at_bob.text_input(key="lobby_join_farm_id").set_value(fid)
     at_bob.button(key="btn_open_farm_by_id").click().run(timeout=30)

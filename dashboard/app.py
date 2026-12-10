@@ -1358,8 +1358,8 @@ def render_auth_screen(manager: FarmManager) -> None:
             f"<div class='auth-hero-sub'>"
             f"{tr('Built with isolated SQLite farm databases, strict zone-level RBAC permissions, automatic 2-second multi-user synchronization, and 30-day rolling log cleanup.', 'Kiến trúc tách riêng CSDL SQLite cho từng nông trại, phân quyền chặt chẽ đến từng phân khu, đồng bộ đa người dùng tự động mỗi 2 giây và dọn log quá 30 ngày.')}"
             f"</div>"
-            f"<div class='auth-feature-item'><strong>1. {tr('Single System Admin Ownership', 'Phân cấp 1 Admin Hệ thống duy nhất')}</strong><br>"
-            f"{tr('Only the System Admin creates farms and delegates operator/viewer permissions.', 'Chỉ tài khoản Admin hệ thống mới được tạo nông trại và phân quyền cho thành viên.')}</div>"
+            f"<div class='auth-feature-item'><strong>1. {tr('Multi-Owner Farms & Zone RBAC', 'Tự tạo Nông trại & Phân quyền Phân khu')}</strong><br>"
+            f"{tr('Every account can create its own farms as Farm Admin and join other users\' farms as Operator or Viewer via Farm ID.', 'Mỗi tài khoản vừa có thể tự tạo nông trại làm Admin, vừa nhập Farm ID để tham gia làm Operator/Viewer trên nông trại của người khác.')}</div>"
             f"<div class='auth-feature-item'><strong>2. {tr('Per-Farm Isolated SQLite DB', 'CSDL SQLite Độc lập Từng Nông trại')}</strong><br>"
             f"{tr('Each Farm ID runs its own WAL-mode database with automated 30-day log pruning.', 'Mỗi Farm ID dùng một tệp .db riêng biệt, tự động xóa dữ liệu cũ quá 30 ngày.')}</div>"
             f"<div class='auth-feature-item' style='margin-bottom:0;'><strong>3. {tr('Real-Time Multi-User Sync', 'Đồng bộ Đa người dùng 2 Giây')}</strong><br>"
@@ -1384,21 +1384,12 @@ def render_auth_screen(manager: FarmManager) -> None:
                         _rerun_app()
         with tab_reg:
             with st.container(border=True):
-                has_admin = manager.has_any_user()
-                if not has_admin:
-                    st.info(
-                        tr(
-                            "First account created on this server becomes the sole System Admin (can create and manage farms).",
-                            "Tài khoản đầu tiên đăng ký trên máy chủ sẽ trở thành Admin duy nhất của hệ thống (được quyền tạo & quản lý nông trại).",
-                        )
+                st.info(
+                    tr(
+                        "Register an account to create your own farms (as Farm Admin) and join other users' farms via Farm ID.",
+                        "Đăng ký tài khoản để tự tạo nông trại riêng (bạn là Admin của nông trại mình tạo) và tham gia nông trại của người khác bằng Farm ID.",
                     )
-                else:
-                    st.info(
-                        tr(
-                            "System Admin is already set up. New registrations create Member accounts (join farms using a Farm ID granted by the Admin).",
-                            "Hệ thống đã có Admin. Tài khoản đăng ký mới sẽ là tài khoản Thành viên (vào nông trại bằng Farm ID do Admin cấp).",
-                        )
-                    )
+                )
                 reg_user = st.text_input(
                     tr("Choose Username (3-32 chars)", "Tên đăng nhập (3-32 ký tự)"),
                     key="auth_reg_user",
@@ -1431,24 +1422,12 @@ def render_farm_lobby(manager: FarmManager) -> None:
     if fresh_user is not None:
         st.session_state.auth_user = fresh_user
         user = fresh_user
-    is_sys_admin = bool(user.get("is_system_admin", False))
     lang = st.session_state.get("lang", "en")
 
-    role_badge_html = (
-        f"<span class='role-badge role-admin'>ADMIN · @{user['username']}</span>"
-        if is_sys_admin
-        else f"<span class='role-badge role-operator'>MEMBER · @{user['username']}</span>"
-    )
-    subtitle_txt = (
-        tr(
-            "Enter a Farm ID granted to you by its Admin, or create your own farm as System Admin.",
-            "Nhập Mã Nông trại (Farm ID) hoặc khởi tạo nông trại mới với quyền Admin hệ thống.",
-        )
-        if is_sys_admin
-        else tr(
-            "Enter a Farm ID granted to you by the Admin, or open an authorized farm below.",
-            "Nhập Mã Nông trại (Farm ID) đã được Admin cấp quyền, hoặc mở nông trại được cấp bên dưới.",
-        )
+    role_badge_html = f"<span class='farm-id-pill'>@{user['username']}</span>"
+    subtitle_txt = tr(
+        "Enter a Farm ID granted to you by its Admin, or create your own farm (you become Farm Admin of farms you create).",
+        "Nhập Mã Nông trại (Farm ID) được cấp quyền, hoặc tự tạo nông trại mới (bạn là Admin của nông trại mình tạo).",
     )
 
     c1, c_theme, c2, c3 = st.columns([3.6, 1.35, 1.3, 1.15])
@@ -1483,7 +1462,8 @@ def render_farm_lobby(manager: FarmManager) -> None:
     if fb:
         st.markdown(f"<div class='ember-feedback'>{fb}</div>", unsafe_allow_html=True)
 
-    def _render_join_farm_card() -> None:
+    col_left, col_right = st.columns(2)
+    with col_left:
         with st.container(border=True):
             st.markdown(f"<div class='ember-section-title' style='margin-top:0;'>{tr('1. Enter Farm by Unique Farm ID', '1. Vào Nông trại bằng Farm ID')}</div>", unsafe_allow_html=True)
             join_id = st.text_input(
@@ -1503,54 +1483,44 @@ def render_farm_lobby(manager: FarmManager) -> None:
                 except (ValueError, LookupError, PermissionError) as exc:
                     st.error(str(exc))
 
-    if is_sys_admin:
-        col_left, col_right = st.columns(2)
-        with col_left:
-            _render_join_farm_card()
-        with col_right:
-            with st.container(border=True):
-                st.markdown(f"<div class='ember-section-title' style='margin-top:0;'>{tr('2. Create New Farm (System Admin)', '2. Tạo Nông trại mới (Admin hệ thống)')}</div>", unsafe_allow_html=True)
-                new_name = st.text_input(
-                    tr("Farm Name", "Tên nông trại"),
-                    value=f"{user['username']}'s Farm",
-                    key="lobby_create_farm_name",
-                )
-                scen_keys = list(SCENARIO_CATALOG.keys())
-                init_scen = st.selectbox(
-                    tr("Starting Climate Scenario", "Kịch bản thời tiết khởi đầu"),
-                    options=scen_keys,
-                    format_func=lambda k: SCENARIO_CATALOG[k][lang]["title"],
-                    key="lobby_create_scen",
-                )
-                if st.button(tr("Create Farm & Launch Workspace", "Khởi tạo Nông trại & Vào làm việc"), key="btn_create_farm", type="primary", width="stretch"):
-                    try:
-                        res = manager.create_farm_for_user(
-                            user_id=user["id"],
-                            name=new_name,
-                            scenario_id=init_scen,
-                            start_time=get_client_local_now(),
-                        )
-                        _load_active_farm_into_session(manager, user["id"], res["farm_id"])
-                        st.session_state.last_action_feedback = tr(
-                            f"Created farm '{res['name']}' (ID: {res['farm_id']}). Each farm uses its own SQLite DB with 30-day log retention.",
-                            f"Đã tạo nông trại '{res['name']}' (ID: {res['farm_id']}). Nông trại có CSDL SQLite riêng & tự động dọn log quá 30 ngày.",
-                        )
-                        _rerun_app()
-                    except (ValueError, PermissionError) as exc:
-                        st.error(str(exc))
-    else:
-        _render_join_farm_card()
+    with col_right:
+        with st.container(border=True):
+            st.markdown(f"<div class='ember-section-title' style='margin-top:0;'>{tr('2. Create New Farm (You become Farm Admin)', '2. Tạo Nông trại mới (Bạn là Admin nông trại này)')}</div>", unsafe_allow_html=True)
+            new_name = st.text_input(
+                tr("Farm Name", "Tên nông trại"),
+                value=f"{user['username']}'s Farm",
+                key="lobby_create_farm_name",
+            )
+            scen_keys = list(SCENARIO_CATALOG.keys())
+            init_scen = st.selectbox(
+                tr("Starting Climate Scenario", "Kịch bản thời tiết khởi đầu"),
+                options=scen_keys,
+                format_func=lambda k: SCENARIO_CATALOG[k][lang]["title"],
+                key="lobby_create_scen",
+            )
+            if st.button(tr("Create Farm & Launch Workspace", "Khởi tạo Nông trại & Vào làm việc"), key="btn_create_farm", type="primary", width="stretch"):
+                try:
+                    res = manager.create_farm_for_user(
+                        user_id=user["id"],
+                        name=new_name,
+                        scenario_id=init_scen,
+                        start_time=get_client_local_now(),
+                    )
+                    _load_active_farm_into_session(manager, user["id"], res["farm_id"])
+                    st.session_state.last_action_feedback = tr(
+                        f"Created farm '{res['name']}' (ID: {res['farm_id']}). Each farm uses its own SQLite DB with 30-day log retention.",
+                        f"Đã tạo nông trại '{res['name']}' (ID: {res['farm_id']}). Nông trại có CSDL SQLite riêng & tự động dọn log quá 30 ngày.",
+                    )
+                    _rerun_app()
+                except (ValueError, PermissionError) as exc:
+                    st.error(str(exc))
 
     st.markdown(f"<div class='ember-section-title'>{tr('Your Authorized Farms', 'Danh sách Nông trại Bạn có quyền truy cập')}</div>", unsafe_allow_html=True)
     my_farms = manager.list_user_farms(user["id"])
     if not my_farms:
-        empty_msg = (
-            tr("No farms yet. Create a new farm on the right or enter an existing Farm ID.", "Chưa có nông trại nào. Hãy tạo nông trại mới ở mục 2 bên phải.")
-            if is_sys_admin
-            else tr(
-                "No farms assigned yet. Ask the System Admin to grant your username access to a Farm ID, then enter it above.",
-                "Bạn chưa được cấp quyền vào nông trại nào. Hãy gửi username cho Admin để được cấp quyền phân khu, sau đó nhập Farm ID ở trên.",
-            )
+        empty_msg = tr(
+            "No farms yet. Create your own farm on the right or enter a Farm ID granted by another farm Admin.",
+            "Chưa có nông trại nào. Hãy tự tạo nông trại mới ở mục 2 bên phải hoặc nhập Farm ID được người khác cấp quyền.",
         )
         st.markdown(
             f"<div class='ember-note'>{empty_msg}</div>",

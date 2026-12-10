@@ -243,7 +243,7 @@ class SystemDB:
     def create_farm(
         self, admin_user_id: int, name: str, farm_id: Optional[str] = None
     ) -> dict:
-        """Register a new farm and grant its creator full admin ownership (System Admin only)."""
+        """Register a new farm and grant its creator full admin ownership for that farm."""
         clean_name = str(name or "").strip()
         if not clean_name or len(clean_name) > 80:
             raise ValueError("Farm name must be between 1 and 80 characters.")
@@ -251,13 +251,11 @@ class SystemDB:
         now = utc_now_iso()
         with self._connect() as conn:
             owner = conn.execute(
-                "SELECT id, username, is_system_admin FROM users WHERE id = ?",
+                "SELECT id, username FROM users WHERE id = ?",
                 (int(admin_user_id),),
             ).fetchone()
             if owner is None:
                 raise LookupError("Admin user account not found.")
-            if not bool(owner["is_system_admin"]):
-                raise PermissionError("Only the System Admin can create new farms.")
 
             if farm_id is not None:
                 fid = validate_farm_id(farm_id)

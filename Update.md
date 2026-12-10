@@ -4,7 +4,7 @@
 
 | Hạng mục | Nội dung cập nhật | File chính |
 |---|---|---|
-| **CSDL Đa người dùng & RBAC** | Chuyển từ mô hình mỗi tab 1 `Farm()` tạm trong RAM sang kiến trúc nhiều người dùng đồng bộ qua SQLite (`system.db` + mỗi nông trại 1 file `<FARM_ID>.db`). Chỉ tài khoản đầu tiên là System Admin được tạo/xóa farm. | `src/storage/system_db.py`, `src/storage/farm_db.py`, `src/storage/farm_manager.py` |
+| **CSDL Đa người dùng & RBAC** | Chuyển từ mô hình mỗi tab 1 `Farm()` tạm trong RAM sang kiến trúc nhiều người dùng đồng bộ qua SQLite (`system.db` + mỗi nông trại 1 file `<FARM_ID>.db`). Mọi tài khoản đều có thể tự tạo nông trại (làm Farm Admin của farm đó) và đồng thời tham gia farm của người khác qua `Farm ID` theo từng phân khu. | `src/storage/system_db.py`, `src/storage/farm_db.py`, `src/storage/farm_manager.py` |
 | **Lưu & khôi phục mô phỏng** | Thêm `Farm.to_state_dict()` và `Farm.from_state_dict()` để đóng băng toàn bộ trạng thái đất, NPK, cây trồng, van tưới, thời tiết, RNG vào SQLite (F5 không mất dữ liệu). | `src/simulation/farm.py` |
 | **Đồng bộ Realtime 2 giây** | UI tự kiểm tra phiên bản DB (`version`) và thay đổi phân quyền mỗi 2 giây bằng `@st.fragment(run_every="2s")`. Người A tưới/điều khiển thì người B tự cập nhật theo. | `dashboard/app.py` |
 | **Giao diện 3 chế độ (System / Light / Dark)** | Bổ sung bộ chọn `Giao diện: Hệ thống / Sáng / Tối` ở màn hình đăng nhập, sảnh chọn farm và header; đổi bảng màu sáng gọn + tối Midnight Slate (đồng bộ cho cả 7 biểu đồ Plotly & toàn bộ widget Streamlit 1.67). | `dashboard/app.py`, `.streamlit/config.toml` |
@@ -32,10 +32,10 @@ Gồm 3 bảng chính (`PRAGMA journal_mode=WAL`, `PRAGMA foreign_keys=ON`):
 
 1. **`users`**: Lưu `id`, `username` (`COLLATE NOCASE`, duy nhất), `password_hash`, `salt`, `is_system_admin`, `created_at`.
    - Mật khẩu băm bằng **PBKDF2-SHA256** (`200.000` vòng + `salt` ngẫu nhiên 16 byte), so sánh bằng `hmac.compare_digest`.
-   - **Logic 1 Admin hệ thống:** Khi bảng `users` đang rỗng, user đầu tiên đăng ký (hoặc user có `MIN(id)` khi migrate DB cũ) được gán `is_system_admin = 1`. Mọi tài khoản đăng ký sau mặc định `is_system_admin = 0` — chỉ thấy mục nhập `Farm ID` để vào nông trại được cấp quyền, không thấy mục tạo farm mới.
-2. **`farms`**: Lưu `farm_id` (mã 6 ký tự dạng `VFL-XXXXXX` kiểm tra regex chống path traversal), `name`, `admin_user_id`, `created_at`.
-3. **`farm_permissions`**: Khóa chính `(farm_id, user_id)` với `ON DELETE CASCADE`, lưu `role` (`'admin'`, `'operator'`, `'viewer'`) và `allowed_zones_json` (ví dụ `["Z-01", "Z-02"]`).
-   - **`admin`**: Chủ sở hữu nông trại, toàn quyền mọi phân khu, cấp/thu hồi quyền, chạy mô phỏng, đổi thời tiết, sửa bản đồ, dọn DB và xóa vĩnh viễn nông trại.
+   - **Mô hình nhiều chủ nông trại (Multiplayer Multi-Owner):** Bất kỳ tài khoản nào đăng ký thành công cũng có thể tự tạo nông trại mới (`create_farm`) để làm Admin của chính nông trại mình tạo, đồng thời có thể nhập `Farm ID` của người khác để tham gia làm `operator` hoặc `viewer` trên từng phân khu.
+2. **`farms`**: Lưu `farm_id` (mã 6 ký tự dạng `VFL-XXXXXX` kiểm tra regex chống path traversal), `name`, `admin_user_id` (chủ sở hữu riêng của nông trại đó), `created_at`.
+3. **`farm_permissions`**: Khóa chính `(farm_id, user_id)` với `ON DELETE CASCADE`, lưu `role` (`'admin'`, `'operator'`, `'viewer'`) theo **từng `farm_id`** và `allowed_zones_json` (ví dụ `["Z-01", "Z-02"]`). Cùng một user có thể vừa là `admin` ở farm A, vừa là `operator`/`viewer` ở farm B.
+   - **`admin`** *(theo từng Farm ID)*: Chủ sở hữu nông trại, toàn quyền mọi phân khu trong farm đó (cấp/thu hồi quyền, chạy mô phỏng, đổi thời tiết, sửa bản đồ, dọn DB và xóa vĩnh viễn nông trại).
    - **`operator`**: Chỉ xem và điều khiển được đúng các phân khu nằm trong `allowed_zones_json`.
    - **`viewer`**: Chỉ xem (read-only) các phân khu được cấp; mọi lệnh điều khiển đều bị `FarmManager` chặn bằng `PermissionError`.
 

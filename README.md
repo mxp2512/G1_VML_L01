@@ -76,7 +76,7 @@ G1_VML_L01/
 │   ├── PROJECT_GUIDE.md              # Hướng dẫn triển khai Azure VM & kiến trúc pipeline IoT–MQTT–API
 │   └── Update.md                     # Chi tiết kiến trúc SQLite 2 tầng, RBAC, đồng bộ 2s & dọn log 30 ngày
 ├── report/
-│   └── report.pdf                    # Báo cáo Bài tập Lớn (13 trang)
+│   └── report.pdf                    # Báo cáo Bài tập Lớn (15 trang)
 ├── slides/
 │   └── slide_final.pdf               # Slide thuyết trình đồ án (27 trang)
 ├── src/

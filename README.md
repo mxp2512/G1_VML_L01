@@ -75,10 +75,6 @@ G1_VML_L01/
 ├── docs/
 │   ├── PROJECT_GUIDE.md              # Hướng dẫn triển khai Azure VM & kiến trúc pipeline IoT–MQTT–API
 │   └── Update.md                     # Chi tiết kiến trúc SQLite 2 tầng, RBAC, đồng bộ 2s & dọn log 30 ngày
-├── report/
-│   └── report.pdf                    # Báo cáo Bài tập Lớn (15 trang)
-├── slides/
-│   └── slide_final.pdf               # Slide thuyết trình đồ án (27 trang)
 ├── src/
 │   ├── analytics/statistics.py       # Tính kinh tế lấy mẫu & cảnh báo nông học
 │   ├── api/server.py                 # FastAPI REST & /faas/telemetry-ingest
@@ -149,8 +145,6 @@ Xem thêm chi tiết các cập nhật kiến trúc SQLite 2 tầng tại [`docs
 
 ## Tài liệu & Thành viên Thực hiện
 
-- **Báo cáo Bài tập Lớn:** [`report/report.pdf`](report/report.pdf)
-- **Slide Thuyết trình:** [`slides/slide_final.pdf`](slides/slide_final.pdf)
 - **Hướng dẫn Azure & Pipeline:** [`docs/PROJECT_GUIDE.md`](docs/PROJECT_GUIDE.md) · [`docs/Update.md`](docs/Update.md)
 
 **Nhóm 4 | Lớp CO3141 – L01 | GVHD: Nguyễn Quang Hùng**

@@ -14,7 +14,6 @@ Tài liệu tổng hợp hướng dẫn triển khai **Virtual Farm Lab** trên 
   - [1.3. Khởi chạy stack bằng `compose.azure.yml`](#13-khởi-chạy-stack-bằng-composeazureyml)
   - [1.4. Lệnh kiểm thử nhanh trên VM](#14-lệnh-kiểm-thử-nhanh-trên-vm)
   - [1.5. Dừng stack & Checklist chống phát sinh phí Azure](#15-dừng-stack--checklist-chống-phát-sinh-phí-azure)
-  - [1.6. Ghi chú về các manifest K8s / Knative](#16-ghi-chú-về-các-manifest-k8s--knative)
 - [Phần 2: Kiến trúc & Tích hợp Đường ống IoT – MQTT – FaaS (Member 2)](#phần-2-kiến-trúc--tích-hợp-đường-ống-iot--mqtt--faas-member-2)
   - [2.1. Sơ đồ luồng dữ liệu khép kín](#21-sơ-đồ-luồng-dữ-liệu-khép-kín)
   - [2.2. Các module mã nguồn chính](#22-các-module-mã-nguồn-chính)
@@ -175,12 +174,6 @@ Sau khi demo/nghiệm thu xong:
 1. **Xóa rule cổng `8501`** (`Allow-VFL-Dashboard-8501`) trong **Networking → Network settings** (nếu đã mở theo Phương án B).
 2. **Thu hồi (Revoke) GitHub Token** chỉ đọc trên GitHub.
 3. **Bấm nút `Stop` VM trên Azure Portal** (`vfl-demo-vm` → `Overview` → `Stop`) và chờ trạng thái chuyển sang **`Stopped (deallocated)`** để ngừng tính phí compute theo giờ.
-
----
-
-### 1.6. Ghi chú về các manifest K8s / Knative
-
-Nhóm triển khai chính bằng **Docker Compose** (`docker-compose.yml` cho local và `compose.azure.yml` cho Azure VM). Các manifest và script thử nghiệm Kubernetes / Knative / Terraform cũ vẫn được giữ nguyên để tham khảo tại `deploy/azure-seminar/`, `deploy/k8s/` và `deploy/terraform/`.
 
 ---
 

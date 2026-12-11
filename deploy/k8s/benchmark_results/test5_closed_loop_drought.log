@@ -1,4 +1,0 @@
-2026-11-24 07:28:37,631 INFO virtual_farm_lab - FaaS consumer enabled: http://vfl-faas-telemetry-worker.virtual-farm-lab.136.110.30.128.sslip.io
-2026-11-24 07:28:37,631 INFO virtual_farm_lab - Virtual Farm Lab started: scenario=drought, temp=24.18C, humidity=49.26%, soil_moisture=32.61%, vpd=1.5304kPa, health=92.0%
-2026-11-24 07:28:44,990 INFO virtual_farm_lab - Simulation completed: steps=144, samples_taken=90, samples_saved=54, bandwidth_saved=38.9%, final=scenario=drought, temp=24.32C, humidity=49.88%, soil_moisture=29.9%, vpd=1.5245kPa, health=86.7%
-2026-11-24 07:28:44,990 INFO virtual_farm_lab - FaaS consumer stats: {'received': 90, 'events': 8, 'suppressed': 0, 'faas_calls': 8, 'faas_errors': 0, 'commands': 8, 'errors': 0}

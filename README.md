@@ -71,8 +71,7 @@ G1_VML_L01/
 ├── data/
 │   └── .gitkeep                      # Giữ thư mục data/ cho volume Docker & COPY trong Dockerfile
 ├── deploy/
-│   ├── mosquitto/mosquitto.conf      # Cấu hình Eclipse Mosquitto MQTT Broker (:1883)
-│   └── ...                           # (Thư mục azure-seminar/, k8s/, terraform/ lưu tham khảo cũ, không dùng trong bản BTL chính)
+│   └── mosquitto/mosquitto.conf      # Cấu hình Eclipse Mosquitto MQTT Broker (:1883)
 ├── docs/
 │   ├── PROJECT_GUIDE.md              # Hướng dẫn triển khai Azure VM & kiến trúc pipeline IoT–MQTT–API
 │   └── Update.md                     # Chi tiết kiến trúc SQLite 2 tầng, RBAC, đồng bộ 2s & dọn log 30 ngày

@@ -141,6 +141,33 @@ PYTHONPATH=src python3 tests/test_repository_faas.py
 
 Xem thêm chi tiết các cập nhật kiến trúc SQLite 2 tầng tại [`docs/Update.md`](docs/Update.md).
 
+### 5. Chế độ Cloud-Native Scalable (PostgreSQL + Redis + Redpanda/Kafka + Auto-scale)
+
+Bên cạnh chế độ SQLite 2 tầng gọn nhẹ (`compose.azure.yml`), mã nguồn hỗ trợ mở rộng ngang nhiều replica:
+
+- **Tầng API stateless (`src/api/server.py`):** Hỗ trợ `VFL_ENABLE_MQTT=0`, gắn header `X-VFL-Replica`, thêm `/ready`, `/metrics`, `/metrics/prometheus`, `/faas/telemetry-batch` (tối đa 500 sự kiện/lần) và `/map/validate-csv` (kiểm tra dataset CSV stateless).
+- **Tầng dữ liệu dùng chung (`DATABASE_URL` & `REDIS_URL`):** `FarmManager` tự động chuyển sang **PostgreSQL** (`PostgresSystemDB`, `PostgresFarmDB`) và **Redis** (`RedisCoordinator`: khóa phân tán, cache sync meta/RBAC, Pub/Sub và `RedisCooldown` chống gọi trùng giữa nhiều worker) mà giữ nguyên toàn bộ giao diện cũ.
+- **Tầng Streaming chịu tải cao:** `src/communication/mqtt_kafka_bridge.py` (`farm/+/telemetry` → Redpanda/Kafka 6 partitions), `src/communication/stream_worker.py` (consumer group song song, gọi batch FaaS) và `src/simulation/fleet_publisher.py` (giả lập 100–500 nông trại đồng thời).
+- **Triển khai & Thử tải:**
+
+```bash
+# 1. Chạy stack đa replica sau Nginx LB (3 API, 3 stream workers, 2 Dashboard)
+docker compose -f compose.scalable.yml up -d --build
+
+# 2. Hoặc triển khai auto-scale trên Azure Container Apps (1→10 API, 1→5 Dashboard)
+ACR_NAME=<unique_acr> DEPLOY_POSTGRES=1 ./deploy/azure-container-apps/deploy_aca.sh
+
+# 3. Giả lập Fleet IoT 200 nông trại đẩy MQTT / Kafka / HTTP
+PYTHONPATH=src python3 -m simulation.fleet_publisher --farms 200 --duration 20 --target mqtt
+
+# 4. Chạy Load Test (HTTP benchmark 100/300/500 VUs hoặc Locust headless)
+python3 loadtest/run_benchmark.py --mode http --url http://127.0.0.1:8080 --users 100,300,500 --duration 15
+locust -f loadtest/locustfile.py --host http://127.0.0.1:8080 --headless -u 300 -r 30 -t 30s
+
+# 5. Kiểm thử tích hợp đa replica (tự chạy live PG+Redis nếu đặt biến môi trường)
+PYTHONPATH=src pytest -v tests/test_scalable_cloud.py
+```
+
 ---
 
 ## Tài liệu & Thành viên Thực hiện

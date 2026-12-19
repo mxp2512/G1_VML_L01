@@ -1,0 +1,67 @@
+location: malaysiawest
+type: Microsoft.App/containerApps
+name: vfl-dashboard
+properties:
+  managedEnvironmentId: <CONTAINER_APP_ENV_ID>
+  configuration:
+    activeRevisionsMode: Single
+    ingress:
+      external: true
+      targetPort: 8501
+      transport: auto
+      allowInsecure: false
+      stickySessions:
+        affinity: sticky
+    secrets:
+      - name: database-url
+        value: <DATABASE_URL>
+      - name: redis-url
+        value: <REDIS_URL>
+    registries:
+      - server: <ACR_NAME>.azurecr.io
+        identity: system
+  template:
+    containers:
+      - name: vfl-dashboard
+        image: <ACR_NAME>.azurecr.io/vfl-app:latest
+        command:
+          - streamlit
+          - run
+          - dashboard/app.py
+          - --server.port=8501
+          - --server.address=0.0.0.0
+        env:
+          - name: PYTHONPATH
+            value: /app/src
+          - name: VFL_ENABLE_MQTT
+            value: "0"
+          - name: DATABASE_URL
+            secretRef: database-url
+          - name: REDIS_URL
+            secretRef: redis-url
+          - name: FAAS_URL
+            value: <FAAS_APP_URL>
+        resources:
+          cpu: 1.0
+          memory: 2Gi
+        probes:
+          - type: Liveness
+            httpGet:
+              path: /_stcore/health
+              port: 8501
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          - type: Readiness
+            httpGet:
+              path: /_stcore/health
+              port: 8501
+            initialDelaySeconds: 10
+            periodSeconds: 10
+    scale:
+      minReplicas: 1
+      maxReplicas: 5
+      rules:
+        - name: http-concurrency-rule
+          http:
+            metadata:
+              concurrentRequests: "15"

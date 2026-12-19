@@ -1,0 +1,210 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: vfl-postgres
+    environment:
+      POSTGRES_DB: vfl
+      POSTGRES_USER: vfl
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vfl_change_me}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vfl -d vfl"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: vfl-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: vfl-mosquitto
+    expose:
+      - "1883"
+    volumes:
+      - ./deploy/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto_data:/mosquitto/data
+    restart: unless-stopped
+
+  redpanda:
+    image: redpandadata/redpanda:v24.2.10
+    container_name: vfl-redpanda
+    command:
+      - redpanda
+      - start
+      - --overprovisioned
+      - --smp
+      - "1"
+      - --memory
+      - 512M
+      - --reserve-memory
+      - 0M
+      - --node-id
+      - "0"
+      - --check=false
+      - --kafka-addr
+      - internal://0.0.0.0:9092
+      - --advertise-kafka-addr
+      - internal://redpanda:9092
+    volumes:
+      - redpanda_data:/var/lib/redpanda/data
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy:.*true'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  redpanda-init:
+    image: redpandadata/redpanda:v24.2.10
+    container_name: vfl-redpanda-init
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "rpk topic create vfl.telemetry.raw --partitions 6 --replicas 1 --brokers redpanda:9092 || true"
+    restart: "no"
+
+  mqtt-kafka-bridge:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command:
+      - python
+      - -m
+      - communication.mqtt_kafka_bridge
+      - --kafka-bootstrap
+      - redpanda:9092
+      - --kafka-topic
+      - vfl.telemetry.raw
+      - --mqtt-topic
+      - farm/+/telemetry
+    environment:
+      - PYTHONPATH=/app/src
+      - MQTT_BROKER_HOST=mosquitto
+      - MQTT_BROKER_PORT=1883
+      - MQTT_CLIENT_ID=vfl-bridge
+      - KAFKA_BOOTSTRAP_SERVERS=redpanda:9092
+    depends_on:
+      mosquitto:
+        condition: service_started
+      redpanda-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  vfl-faas-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["uvicorn", "api.server:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "2"]
+    environment:
+      - PYTHONPATH=/app/src
+      - VFL_ENABLE_MQTT=0
+      - DATABASE_URL=postgresql://vfl:${POSTGRES_PASSWORD:-vfl_change_me}@postgres:5432/vfl
+      - REDIS_URL=redis://redis:6379/0
+    deploy:
+      replicas: 3
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  stream-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command:
+      - python
+      - -m
+      - communication.stream_worker
+      - --mode
+      - kafka
+      - --kafka-bootstrap
+      - redpanda:9092
+      - --kafka-topic
+      - vfl.telemetry.raw
+      - --group-id
+      - vfl-telemetry-workers
+      - --faas-url
+      - http://nginx-lb:8080
+      - --batch-size
+      - "16"
+    environment:
+      - PYTHONPATH=/app/src
+      - MQTT_BROKER_HOST=mosquitto
+      - MQTT_BROKER_PORT=1883
+      - MQTT_CLIENT_ID=vfl-worker
+      - REDIS_URL=redis://redis:6379/0
+      - FAAS_URL=http://nginx-lb:8080
+    deploy:
+      replicas: 3
+    depends_on:
+      redpanda-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+      nginx-lb:
+        condition: service_started
+    restart: unless-stopped
+
+  vfl-dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["streamlit", "run", "dashboard/app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+    environment:
+      - PYTHONPATH=/app/src
+      - MQTT_BROKER_HOST=mosquitto
+      - MQTT_BROKER_PORT=1883
+      - MQTT_CLIENT_ID=vfl-dashboard
+      - FAAS_URL=http://nginx-lb:8080
+      - DATABASE_URL=postgresql://vfl:${POSTGRES_PASSWORD:-vfl_change_me}@postgres:5432/vfl
+      - REDIS_URL=redis://redis:6379/0
+    deploy:
+      replicas: 2
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    volumes:
+      - ./config:/app/config:ro
+    restart: unless-stopped
+
+  nginx-lb:
+    image: nginx:1.27-alpine
+    container_name: vfl-nginx-lb
+    ports:
+      - "8080:8080"
+      - "8501:8501"
+    volumes:
+      - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - vfl-faas-api
+      - vfl-dashboard
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  mosquitto_data:
+  redpanda_data:

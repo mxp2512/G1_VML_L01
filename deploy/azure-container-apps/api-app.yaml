@@ -1,0 +1,57 @@
+location: malaysiawest
+type: Microsoft.App/containerApps
+name: vfl-faas-api
+properties:
+  managedEnvironmentId: <CONTAINER_APP_ENV_ID>
+  configuration:
+    activeRevisionsMode: Single
+    ingress:
+      external: true
+      targetPort: 8080
+      transport: auto
+      allowInsecure: false
+    registries:
+      - server: <ACR_NAME>.azurecr.io
+        identity: system
+  template:
+    containers:
+      - name: vfl-faas-api
+        image: <ACR_NAME>.azurecr.io/vfl-app:latest
+        command:
+          - uvicorn
+          - api.server:app
+          - --host
+          - 0.0.0.0
+          - --port
+          - "8080"
+          - --workers
+          - "2"
+        env:
+          - name: PYTHONPATH
+            value: /app/src
+          - name: VFL_ENABLE_MQTT
+            value: "0"
+        resources:
+          cpu: 0.5
+          memory: 1Gi
+        probes:
+          - type: Liveness
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          - type: Readiness
+            httpGet:
+              path: /ready
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+    scale:
+      minReplicas: 1
+      maxReplicas: 10
+      rules:
+        - name: http-concurrency-rule
+          http:
+            metadata:
+              concurrentRequests: "20"

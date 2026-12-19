@@ -973,13 +973,30 @@ def get_data_dir() -> Path:
 
 
 @st.cache_resource
-def get_farm_manager(data_dir_str: str, enable_mqtt: bool = True) -> FarmManager:
-    return FarmManager(data_dir=Path(data_dir_str), enable_mqtt=enable_mqtt)
+def get_farm_manager(
+    data_dir_str: str,
+    enable_mqtt: bool = True,
+    database_url: str = "",
+    redis_url: str = "",
+) -> FarmManager:
+    return FarmManager(
+        data_dir=Path(data_dir_str),
+        enable_mqtt=enable_mqtt,
+        database_url=database_url or None,
+        redis_url=redis_url or None,
+    )
 
 
 def get_active_manager() -> FarmManager:
     enable_mqtt = os.getenv("VFL_ENABLE_MQTT", "1").strip() != "0"
-    return get_farm_manager(str(get_data_dir()), enable_mqtt=enable_mqtt)
+    database_url = os.getenv("DATABASE_URL", "").strip()
+    redis_url = os.getenv("REDIS_URL", "").strip()
+    return get_farm_manager(
+        str(get_data_dir()),
+        enable_mqtt=enable_mqtt,
+        database_url=database_url,
+        redis_url=redis_url,
+    )
 
 
 def _rerun_app() -> None:
@@ -3112,8 +3129,18 @@ def render_admin_page(manager: FarmManager) -> None:
             st.markdown(f"<div class='ember-section-title' style='margin-top:0;'>{tr('3. Per-Farm SQLite DB & 30-Day Retention', '3. CSDL SQLite Riêng & Chính sách Xóa log quá 30 ngày')}</div>", unsafe_allow_html=True)
             stats = manager.get_farm_db_stats(farm_id, user_id)
             counts = stats["counts"]
+            backend_label = (
+                "PostgreSQL + Redis"
+                if manager.backend_mode == "postgresql" and manager.redis_enabled
+                else "PostgreSQL"
+                if manager.backend_mode == "postgresql"
+                else "SQLite 2-tier + Redis"
+                if manager.redis_enabled
+                else "SQLite 2-tier"
+            )
             st.markdown(
                 f"<div class='ember-scenario-box'>"
+                f"<div><strong>{tr('Storage Backend', 'Nền tảng lưu trữ')}:</strong> <code>{backend_label}</code></div>"
                 f"<div><strong>{tr('Database File', 'Tệp CSDL')}:</strong> <code>{stats['db_path']}</code></div>"
                 f"<div><strong>{tr('Disk Size', 'Dung lượng trên đĩa')}:</strong> {stats['total_size_bytes'] / 1024:.1f} KB ({stats['total_size_bytes']:,} bytes)</div>"
                 f"<div><strong>{tr('Sync Version', 'Phiên bản đồng bộ')}:</strong> v{stats['version']} · @{stats['updated_by']} ({stats['updated_at']})</div>"

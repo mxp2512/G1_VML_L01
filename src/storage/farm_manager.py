@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import threading
 import time
 from datetime import date, datetime, timedelta
@@ -19,6 +20,13 @@ from simulation import (
 )
 
 from .farm_db import DEFAULT_RETENTION_DAYS, FarmDB
+from .postgres_db import (
+    PostgresFarmDB,
+    PostgresSystemDB,
+    create_postgres_pool,
+    redact_database_url,
+)
+from .redis_coord import RedisCoordinator
 from .system_db import SystemDB, validate_farm_id
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -59,14 +67,79 @@ AUTO_PRUNE_INTERVAL_SEC = 3600.0
 LEGACY_HARDCODED_START_DATE = date(2026, 10, 31)
 
 
-class FarmManager:
-    """Thread-safe coordinator for multi-user auth, RBAC, per-farm SQLite sync, and 30-day retention."""
+class _CombinedFarmLock:
+    """Context manager combining process-local threading.Lock with optional Redis distributed lock."""
 
-    def __init__(self, data_dir: Path | str, enable_mqtt: bool = True) -> None:
+    def __init__(
+        self,
+        local_lock: threading.Lock,
+        redis_coord: Optional[RedisCoordinator],
+        farm_id: str,
+    ) -> None:
+        self._local_lock = local_lock
+        self._redis_coord = redis_coord
+        self._farm_id = farm_id
+        self._redis_cm: Any = None
+
+    def __enter__(self) -> "_CombinedFarmLock":
+        self._local_lock.acquire()
+        if self._redis_coord is not None and self._redis_coord.enabled:
+            self._redis_cm = self._redis_coord.farm_lock(self._farm_id)
+            try:
+                self._redis_cm.__enter__()
+            except Exception:
+                self._redis_cm = None
+                self._local_lock.release()
+                raise
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        try:
+            if self._redis_cm is not None:
+                self._redis_cm.__exit__(exc_type, exc, tb)
+                self._redis_cm = None
+        finally:
+            self._local_lock.release()
+
+
+class FarmManager:
+    """Thread-safe coordinator for multi-user auth, RBAC, SQLite/PostgreSQL sync, Redis locking, and 30-day retention."""
+
+    def __init__(
+        self,
+        data_dir: Path | str,
+        enable_mqtt: bool = True,
+        database_url: Optional[str] = None,
+        redis_url: Optional[str] = None,
+    ) -> None:
         self.data_dir = Path(data_dir)
         self.farms_dir = self.data_dir / "farms"
         self.farms_dir.mkdir(parents=True, exist_ok=True)
-        self.system_db = SystemDB(self.data_dir / "system.db")
+
+        db_url = (
+            os.getenv("DATABASE_URL", "").strip()
+            if database_url is None
+            else str(database_url).strip()
+        )
+        r_url = (
+            os.getenv("REDIS_URL", "").strip()
+            if redis_url is None
+            else str(redis_url).strip()
+        )
+
+        self._pg_pool: Any = None
+        self._redacted_dsn: str = ""
+        if db_url.startswith(("postgres://", "postgresql://")):
+            self._pg_pool = create_postgres_pool(db_url)
+            self._redacted_dsn = redact_database_url(db_url)
+            self.system_db: Any = PostgresSystemDB(self._pg_pool)
+            self.backend_mode = "postgresql"
+        else:
+            self.system_db = SystemDB(self.data_dir / "system.db")
+            self.backend_mode = "sqlite"
+
+        self.redis: Optional[RedisCoordinator] = RedisCoordinator(r_url) if r_url else None
+        self.redis_enabled = bool(self.redis is not None and self.redis.enabled)
 
         self._locks_guard = threading.Lock()
         self._farm_locks: Dict[str, threading.Lock] = {}
@@ -83,16 +156,50 @@ class FarmManager:
             except Exception:
                 self.mqtt = None
 
-    def _get_farm_lock(self, farm_id: str) -> threading.Lock:
+    def close(self) -> None:
+        """Close optional pooled PostgreSQL, Redis, and MQTT connections cleanly."""
+        if self.redis is not None:
+            self.redis.close()
+            self.redis_enabled = False
+        if self._pg_pool is not None:
+            try:
+                self._pg_pool.close()
+            except Exception:
+                pass
+            self._pg_pool = None
+        if self.mqtt is not None:
+            try:
+                self.mqtt.disconnect()
+            except Exception:
+                pass
+            self.mqtt = None
+
+    def _get_farm_lock(self, farm_id: str) -> _CombinedFarmLock:
         fid = validate_farm_id(farm_id)
         with self._locks_guard:
             if fid not in self._farm_locks:
                 self._farm_locks[fid] = threading.Lock()
-            return self._farm_locks[fid]
+            local_lock = self._farm_locks[fid]
+        return _CombinedFarmLock(local_lock, self.redis if self.redis_enabled else None, fid)
 
-    def get_farm_db(self, farm_id: str) -> FarmDB:
+    def get_farm_db(self, farm_id: str) -> Any:
         fid = validate_farm_id(farm_id)
+        if self.backend_mode == "postgresql":
+            return PostgresFarmDB(self._pg_pool, fid, self._redacted_dsn)
         return FarmDB(self.farms_dir / f"{fid}.db")
+
+    def _save_state_locked(
+        self,
+        farm_id: str,
+        farm_db: Any,
+        farm: Farm,
+        updated_by: str,
+    ) -> int:
+        new_version = farm_db.save_state(farm.to_state_dict(), updated_by=updated_by)
+        if self.redis is not None and self.redis.enabled:
+            meta = farm_db.get_state_meta()
+            self.redis.set_sync_meta(farm_id, meta)
+        return new_version
 
     # ── Account & Farm Registry ──────────────────────────────────────────────
 
@@ -167,9 +274,10 @@ class FarmManager:
 
     def _load_or_init_farm_locked(
         self,
-        farm_db: FarmDB,
+        farm_db: Any,
         actor_username: str,
         start_time: Optional[datetime] = None,
+        farm_id: Optional[str] = None,
     ) -> Tuple[int, Farm, dict]:
         version, state_dict, meta = farm_db.load_state()
         if state_dict is not None:
@@ -178,7 +286,10 @@ class FarmManager:
         init_start = target_now - timedelta(minutes=18 * 10)
         farm = self._init_farm_instance(start_time=init_start)
         self._advance_and_record_ticks(farm, farm_db, steps=18, dt_minutes=10, publish_last_mqtt=False)
-        version = farm_db.save_state(farm.to_state_dict(), updated_by=actor_username)
+        if farm_id:
+            version = self._save_state_locked(farm_id, farm_db, farm, actor_username)
+        else:
+            version = farm_db.save_state(farm.to_state_dict(), updated_by=actor_username)
         meta = farm_db.get_state_meta()
         return version, farm, meta
 
@@ -214,7 +325,7 @@ class FarmManager:
                 self._advance_and_record_ticks(
                     farm, farm_db, steps=warmup_ticks, dt_minutes=10, publish_last_mqtt=False
                 )
-            version = farm_db.save_state(farm.to_state_dict(), updated_by=user["username"])
+            version = self._save_state_locked(fid, farm_db, farm, user["username"])
             farm_db.add_command_log(
                 "create_farm",
                 "ALL",
@@ -259,7 +370,7 @@ class FarmManager:
                     farm.current_datetime(),
                     sim_minute_delta=delta_min,
                 )
-                version = farm_db.save_state(farm.to_state_dict(), updated_by=uname)
+                version = self._save_state_locked(fid, farm_db, farm, uname)
                 meta = farm_db.get_state_meta()
             all_zone_ids = list(farm.zones.keys())
             visible_zones = (
@@ -339,9 +450,24 @@ class FarmManager:
         client_allowed_zones: List[str],
     ) -> dict:
         """Check whether DB version or user RBAC permissions changed since last UI load."""
-        perm = self.system_db.check_access(user_id, farm_id)
-        farm_db = self.get_farm_db(perm["farm_id"])
-        meta = farm_db.get_state_meta()
+        fid = validate_farm_id(farm_id)
+        perm: Optional[dict] = None
+        if self.redis is not None and self.redis.enabled:
+            perm = self.redis.get_permission_cache(fid, user_id)
+        if perm is None:
+            perm = self.system_db.check_access(user_id, fid)
+            if self.redis is not None and self.redis.enabled:
+                self.redis.set_permission_cache(fid, user_id, perm)
+
+        meta: Optional[dict] = None
+        if self.redis is not None and self.redis.enabled:
+            meta = self.redis.get_sync_meta(fid)
+        if meta is None:
+            farm_db = self.get_farm_db(perm["farm_id"])
+            meta = farm_db.get_state_meta()
+            if self.redis is not None and self.redis.enabled:
+                self.redis.set_sync_meta(fid, meta)
+
         perm_changed = (
             perm["role"] != client_role
             or sorted(perm["allowed_zones"]) != sorted(client_allowed_zones)
@@ -527,7 +653,7 @@ class FarmManager:
             elif advance_tick:
                 self._advance_and_record_ticks(farm, farm_db, steps=1, dt_minutes=dt_minutes)
 
-            new_version = farm_db.save_state(farm.to_state_dict(), updated_by=uname)
+            new_version = self._save_state_locked(fid, farm_db, farm, uname)
 
         return {
             "status": "ok",
@@ -578,7 +704,7 @@ class FarmManager:
                 actor_username=uname,
                 timestamp=farm.current_timestamp_iso(),
             )
-            new_version = farm_db.save_state(farm.to_state_dict(), updated_by=uname)
+            new_version = self._save_state_locked(fid, farm_db, farm, uname)
 
         return {"status": "ok", "total_liters": total_liters, "version": new_version, "farm": farm}
 
@@ -632,7 +758,7 @@ class FarmManager:
             self._advance_and_record_ticks(farm, farm_db, steps=1, dt_minutes=10)
             for tz in dry_targets:
                 self._ensure_dry_soil_cleared_on_farm(farm, tz)
-            new_version = farm_db.save_state(farm.to_state_dict(), updated_by=uname)
+            new_version = self._save_state_locked(fid, farm_db, farm, uname)
 
         return {
             "status": "ok",
@@ -668,7 +794,7 @@ class FarmManager:
             _, farm, _ = self._load_or_init_farm_locked(farm_db, uname)
             self._advance_and_record_ticks(farm, farm_db, steps=steps, dt_minutes=dt_minutes)
             self._maybe_auto_prune(fid, farm_db)
-            new_version = farm_db.save_state(farm.to_state_dict(), updated_by=uname)
+            new_version = self._save_state_locked(fid, farm_db, farm, uname)
 
         return {"status": "ok", "version": new_version, "farm": farm}
 
@@ -706,7 +832,9 @@ class FarmManager:
                 actor_username=uname,
                 timestamp=new_farm.current_timestamp_iso(),
             )
-            new_version = farm_db.save_state(new_farm.to_state_dict(), updated_by=uname)
+            new_version = self._save_state_locked(fid, farm_db, new_farm, uname)
+            if self.redis is not None and self.redis.enabled:
+                self.redis.invalidate_farm(fid)
         return {"status": "ok", "version": new_version, "farm": new_farm}
 
     def update_plot_config(
@@ -758,7 +886,7 @@ class FarmManager:
                 actor_username=uname,
                 timestamp=farm.current_timestamp_iso(),
             )
-            new_version = farm_db.save_state(farm.to_state_dict(), updated_by=uname)
+            new_version = self._save_state_locked(fid, farm_db, farm, uname)
         return {"status": "ok", "version": new_version, "farm": farm}
 
     def reset_farm(
@@ -789,7 +917,7 @@ class FarmManager:
                 actor_username=uname,
                 timestamp=farm.current_timestamp_iso(),
             )
-            new_version = farm_db.save_state(farm.to_state_dict(), updated_by=uname)
+            new_version = self._save_state_locked(fid, farm_db, farm, uname)
         return {"status": "ok", "version": new_version, "farm": farm}
 
     # ── Admin Member RBAC, 30-Day Retention & Farm Deletion ──────────────────
@@ -813,12 +941,20 @@ class FarmManager:
             invalid = [z for z in allowed_zones if z not in valid_zones]
             if invalid:
                 raise ValueError(f"Unknown zone IDs for farm '{fid}': {', '.join(invalid)}")
-        return self.system_db.grant_permission(fid, acting_user_id, target_username, role, allowed_zones)
+        res = self.system_db.grant_permission(fid, acting_user_id, target_username, role, allowed_zones)
+        if self.redis is not None and self.redis.enabled:
+            self.redis.invalidate_farm(fid, user_id=res["user_id"])
+        return res
 
     def revoke_permission(
         self, farm_id: str, acting_user_id: int, target_username: str
     ) -> bool:
-        return self.system_db.revoke_permission(farm_id, acting_user_id, target_username)
+        fid = validate_farm_id(farm_id)
+        target = self.system_db.get_user_by_username(target_username)
+        removed = self.system_db.revoke_permission(fid, acting_user_id, target_username)
+        if removed and self.redis is not None and self.redis.enabled:
+            self.redis.invalidate_farm(fid, user_id=target["id"] if target else None)
+        return removed
 
     def list_farm_permissions(self, farm_id: str, acting_user_id: int) -> List[dict]:
         return self.system_db.list_farm_permissions(farm_id, acting_user_id)
@@ -873,6 +1009,8 @@ class FarmManager:
             deleted = self.system_db.delete_farm_record(fid, acting_user_id)
             farm_db = self.get_farm_db(fid)
             farm_db.delete_files()
+            if self.redis is not None and self.redis.enabled:
+                self.redis.invalidate_farm(fid)
         with self._locks_guard:
             self._farm_locks.pop(fid, None)
             self._last_prune_ts.pop(fid, None)
